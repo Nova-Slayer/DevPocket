@@ -50,15 +50,15 @@
   const triggerAnim = (el, cls = 'nk-view-in') => {
     if (!el || reducedMotion) return;
     if (typeof el.animate === 'function') {
-      const fromX = cls === 'nk-dir-right' ? 18 : cls === 'nk-dir-left' ? -18 : 0;
-      const fromY = (cls === 'nk-fade-in' || cls === 'nk-view-in') ? 8 : 0;
-      const sc = (cls === 'nk-dir-right' || cls === 'nk-dir-left') ? 0.99 : 1;
+      const fromX = cls === 'nk-dir-right' ? 20 : cls === 'nk-dir-left' ? -20 : 0;
+      const fromY = (cls === 'nk-fade-in' || cls === 'nk-view-in') ? 10 : 0;
+      const sc = (cls === 'nk-dir-right' || cls === 'nk-dir-left') ? 0.986 : 1;
       el.animate(
         [
           { opacity: 0, transform: `translate3d(${fromX}px,${fromY}px,0) scale(${sc})` },
           { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }
         ],
-        { duration: cls === 'nk-fade-in' ? 180 : 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'none' }
+        { duration: cls === 'nk-fade-in' ? 240 : 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
       );
     }
   };
@@ -171,14 +171,35 @@
 
   const mbarGlider = $('#mbarGlider');
   const mbarTabs = ['home', 'tools', 'saved', 'sets', 'prefs'];
+  let prevMbarIdx = 0;
+  let mbarAnim = null;
   const syncMobileGlider = (instant = false) => {
     if (!mbarGlider) return;
     const idx = mbarTabs.indexOf(currentView);
     if (idx < 0) { mbarGlider.style.opacity = '0'; return; }
     mbarGlider.style.opacity = '1';
-    if (instant) mbarGlider.style.transition = 'none';
-    mbarGlider.style.transform = `translate3d(${idx * 100}%,0,0)`;
-    if (instant) requestAnimationFrame(() => { mbarGlider.style.transition = ''; });
+    const targetX = idx * 100;
+    const fromX = prevMbarIdx * 100;
+    if (!instant && idx !== prevMbarIdx && !reducedMotion && typeof mbarGlider.animate === 'function') {
+      if (mbarAnim) { try { mbarAnim.cancel(); } catch (_) {} }
+      const midX = (fromX + targetX) / 2;
+      mbarGlider.style.transition = 'none';
+      mbarGlider.style.transform = `translate3d(${targetX}%,0,0)`;
+      mbarAnim = mbarGlider.animate(
+        [
+          { transform: `translate3d(${fromX}%,0,0) scaleX(1)` },
+          { transform: `translate3d(${midX}%,0,0) scaleX(1.16)`, offset: 0.45 },
+          { transform: `translate3d(${targetX}%,0,0) scaleX(1)` }
+        ],
+        { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
+      );
+      mbarAnim.onfinish = () => { mbarAnim = null; mbarGlider.style.transition = ''; };
+    } else {
+      if (instant) mbarGlider.style.transition = 'none';
+      mbarGlider.style.transform = `translate3d(${targetX}%,0,0)`;
+      if (instant) requestAnimationFrame(() => { mbarGlider.style.transition = ''; });
+    }
+    prevMbarIdx = idx;
   };
 
   // Dirty-flag view caches so tab switches never rebuild unchanged DOM!
@@ -983,16 +1004,22 @@
     return lastOriginRect;
   };
 
-  // Off-main-thread Web Animations API FLIP morph (ZERO border-radius anim, ZERO void offsetWidth!)
-  let activeAnim = null;
+  // 2-Stage Liquid WAAPI FLIP Morph (locked backdrop sync + velvet inner content glide!)
+  let activeAnim = null, backdropAnim = null, innerAnim = null;
+  let lastDragOffsetY = 0;
+  let lastDragScale = 1;
   const cancelActiveAnim = () => {
-    if (activeAnim) { try { activeAnim.cancel(); } catch (_) {} activeAnim = null; }
+    [activeAnim, backdropAnim, innerAnim].forEach((a) => {
+      if (a) { try { a.cancel(); } catch (_) {} }
+    });
+    activeAnim = null; backdropAnim = null; innerAnim = null;
   };
 
   window.__nkMorphOpen = () => {
     if (!modalEl || !dialogEl) return;
     cancelMorphTimer();
     cancelActiveAnim();
+    lastDragOffsetY = 0; lastDragScale = 1;
     miniBar?.classList.add('is-hidden-for-modal');
     dialogEl.classList.remove('is-dragging');
     modalEl.style.opacity = '';
@@ -1006,26 +1033,46 @@
     const origin = freshOriginRect();
     clearOriginRect();
 
+    // Locked-phase scrim fade
+    backdropAnim = modalEl.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
+    );
+    backdropAnim.onfinish = () => { backdropAnim = null; };
+
+    // Velvet inner content glide (slight 40ms lag behind outer morph = Apple Music feel)
+    const inner = document.getElementById('toolBody');
+    if (inner) {
+      innerAnim = inner.animate(
+        [
+          { opacity: 0, transform: 'translate3d(0,14px,0)' },
+          { opacity: 1, transform: 'translate3d(0,0,0)' }
+        ],
+        { duration: 340, delay: 45, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
+      );
+      innerAnim.onfinish = () => { innerAnim = null; };
+    }
+
     if (origin && finalRect.width > 0 && finalRect.height > 0) {
       const dx = origin.left - finalRect.left;
       const dy = origin.top - finalRect.top;
-      const sx = Math.max(0.22, Math.min(1, origin.width / finalRect.width));
-      const sy = Math.max(0.12, Math.min(1, origin.height / finalRect.height));
+      const sx = Math.max(0.2, Math.min(1, origin.width / finalRect.width));
+      const sy = Math.max(0.11, Math.min(1, origin.height / finalRect.height));
       activeAnim = dialogEl.animate(
         [
-          { transform: `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`, opacity: 0.85 },
+          { transform: `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`, opacity: 0.9 },
           { transform: 'translate3d(0,0,0) scale(1,1)', opacity: 1 }
         ],
-        { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'none' }
+        { duration: 390, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
       );
       activeAnim.onfinish = () => { activeAnim = null; };
     } else {
       activeAnim = dialogEl.animate(
         [
-          { transform: 'translate3d(0,22px,0) scale(0.965)', opacity: 0 },
+          { transform: 'translate3d(0,28px,0) scale(0.955)', opacity: 0.6 },
           { transform: 'translate3d(0,0,0) scale(1,1)', opacity: 1 }
         ],
-        { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'none' }
+        { duration: 340, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
       );
       activeAnim.onfinish = () => { activeAnim = null; };
     }
@@ -1037,21 +1084,41 @@
     cancelActiveAnim();
     const toolId = activeMiniTool?.id || '';
     const targetRect = findTargetRectForTool(toolId);
+    const curY = lastDragOffsetY;
+    const curSc = lastDragScale;
+    lastDragOffsetY = 0; lastDragScale = 1;
+    dialogEl.style.transform = '';
     const finalRect = dialogEl.getBoundingClientRect();
     miniBar?.classList.remove('is-hidden-for-modal');
 
     if (targetRect && finalRect.width > 0 && finalRect.height > 0 && !reducedMotion && typeof dialogEl.animate === 'function') {
       const dx = targetRect.left - finalRect.left;
       const dy = targetRect.top - finalRect.top;
-      const sx = Math.max(0.18, Math.min(1, targetRect.width / finalRect.width));
-      const sy = Math.max(0.1, Math.min(1, targetRect.height / finalRect.height));
-      modalEl.style.opacity = '0';
+      const sx = Math.max(0.16, Math.min(1, targetRect.width / finalRect.width));
+      const sy = Math.max(0.09, Math.min(1, targetRect.height / finalRect.height));
+
+      // Fade inner content quickly before sheet lands
+      const inner = document.getElementById('toolBody');
+      if (inner) {
+        innerAnim = inner.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: 130, easing: 'linear', fill: 'forwards' }
+        );
+      }
+
+      const startOpacity = parseFloat(modalEl.style.opacity || '1');
+      modalEl.style.opacity = '';
+      backdropAnim = modalEl.animate(
+        [{ opacity: Number.isFinite(startOpacity) ? startOpacity : 1 }, { opacity: 0 }],
+        { duration: 280, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }
+      );
+
       activeAnim = dialogEl.animate(
         [
-          { transform: 'translate3d(0,0,0) scale(1,1)', opacity: 1 },
-          { transform: `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`, opacity: 0.2 }
+          { transform: `translate3d(0,${curY}px,0) scale(${curSc},${curSc})`, opacity: 1 },
+          { transform: `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`, opacity: 0.15 }
         ],
-        { duration: 250, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }
+        { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }
       );
       activeAnim.onfinish = () => {
         cancelActiveAnim();
@@ -1060,6 +1127,7 @@
         finishCb?.();
       };
     } else {
+      modalEl.style.opacity = '';
       finishCb?.();
     }
   };
@@ -1094,17 +1162,28 @@
     isDragging = false;
     dialogEl.classList.remove('is-dragging');
     const vel = dragY / Math.max(1, performance.now() - dragStartT);
-    if (dragY > 95 || vel > 0.55) {
+    const progress = Math.min(1, Math.max(0, dragY / 360));
+    const curSc = 1 - progress * 0.14;
+    if (dragY > 90 || vel > 0.5) {
+      // Continue close animation directly from exact finger release Y & scale!
+      lastDragOffsetY = dragY;
+      lastDragScale = curSc;
       $('#close')?.click();
     } else {
-      dialogEl.classList.add('is-morphing');
-      dialogEl.style.transform = 'translate3d(0,0,0) scale(1)';
+      // Springy elastic bounce back to full height
+      dialogEl.style.transform = '';
       dialogEl.style.borderRadius = '';
       modalEl.style.opacity = '';
-      setTimeout(() => {
-        dialogEl.classList.remove('is-morphing');
-        dialogEl.style.transform = '';
-      }, 360);
+      if (!reducedMotion && typeof dialogEl.animate === 'function') {
+        activeAnim = dialogEl.animate(
+          [
+            { transform: `translate3d(0,${dragY}px,0) scale(${curSc})` },
+            { transform: 'translate3d(0,0,0) scale(1)' }
+          ],
+          { duration: 340, easing: 'cubic-bezier(0.18, 1.12, 0.36, 1)', fill: 'none' }
+        );
+        activeAnim.onfinish = () => { activeAnim = null; };
+      }
     }
   };
   [dragHead, grabHandle].forEach((el) => {
