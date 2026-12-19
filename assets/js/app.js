@@ -545,7 +545,7 @@
     `<div class="card-top"><div class="icon-socket"><span class="toolicon" aria-hidden="true">${esc(t.icon)}</span></div>` +
     `<span class="card-code">${esc(t.cat.slice(0, 3).toUpperCase())}-${String(idx + 1).padStart(3, '0')}</span></div>` +
     `<div class="card-body"><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div>` +
-    `<div class="card-rail"><span class="rail-cat">${esc(t.cat)}</span><span class="rail-dot"></span><span>${esc(t.tag)}</span><span class="rail-open">RUN <em>↗</em></span></div>` +
+    `<div class="card-rail"><span class="rail-cat">${esc(t.cat)}</span>${t.cat.toLowerCase() === t.tag.toLowerCase() ? '' : `<span class="rail-dot"></span><span>${esc(t.tag)}</span>`}<span class="rail-open">RUN <em>↗</em></span></div>` +
     `</button>` +
     `<div class="card-actions">` +
     `<button class="card-act" type="button" data-dp-add="${esc(t.id)}" title="Add to collection">+</button>` +
@@ -1012,29 +1012,17 @@
     return lastOriginRect;
   };
 
-  // ── Depth-Synced Clip-Path Morph + Background App Push-Back (v10!) ──────
-  // ZERO text/icon squishing. True Apple Music rounded-rect clip-path morph + 3D depth!
+  // ── Pure GPU 60fps Tool Open & Close Motion (zero clip-path stutter!) ──
   const shellEl = document.querySelector('.os-shell');
-  const supportsClip = typeof CSS !== 'undefined' && CSS.supports?.('clip-path', 'inset(0px round 20px)');
-  let activeAnim = null, backdropAnim = null, innerAnim = null, shellAnim = null;
+  const isDesktopPointer = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  let activeAnim = null, backdropAnim = null, shellAnim = null;
   let lastDragOffsetY = 0;
   let lastDragScale = 1;
   const cancelActiveAnim = () => {
-    [activeAnim, backdropAnim, innerAnim, shellAnim].forEach((a) => {
+    [activeAnim, backdropAnim, shellAnim].forEach((a) => {
       if (a) { try { a.cancel(); } catch (_) {} }
     });
-    activeAnim = null; backdropAnim = null; innerAnim = null; shellAnim = null;
-  };
-  const makeInset = (srcRect, dstRect, radius = 22) => {
-    const sr = srcRect.left + srcRect.width;
-    const sb = srcRect.top + srcRect.height;
-    const dr = dstRect.left + dstRect.width;
-    const db = dstRect.top + dstRect.height;
-    const top = Math.max(0, srcRect.top - dstRect.top);
-    const left = Math.max(0, srcRect.left - dstRect.left);
-    const right = Math.max(0, dr - sr);
-    const bottom = Math.max(0, db - sb);
-    return `inset(${Math.round(top)}px ${Math.round(right)}px ${Math.round(bottom)}px ${Math.round(left)}px round ${radius}px)`;
+    activeAnim = null; backdropAnim = null; shellAnim = null;
   };
 
   window.__nkMorphOpen = () => {
@@ -1050,108 +1038,66 @@
     if (shellEl) { shellEl.style.transform = ''; shellEl.style.opacity = ''; }
 
     modalEl.classList.add('open');
-    if (reducedMotion || typeof dialogEl.animate !== 'function') {
-      if (shellEl) { shellEl.style.transform = 'scale(0.955)'; shellEl.style.opacity = '0.72'; }
-      return;
-    }
-
-    const finalRect = dialogEl.getBoundingClientRect();
-    const origin = freshOriginRect();
     clearOriginRect();
-    const springEase = 'cubic-bezier(0.2, 0.96, 0.24, 1)';
+    if (reducedMotion || typeof dialogEl.animate !== 'function') return;
 
-    // Background app physically pushes back in 3D depth
-    if (shellEl) {
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const mobile = window.innerWidth <= 820;
+
+    // Desktop-only 3D background push-back (skip full-page scale on mobile WebView!)
+    if (isDesktopPointer && shellEl) {
       shellAnim = shellEl.animate(
-        [
-          { transform: 'scale(1)', opacity: 1 },
-          { transform: 'scale(0.955)', opacity: 0.7 }
-        ],
-        { duration: 420, easing: springEase, fill: 'forwards' }
+        [{ transform: 'scale(1)' }, { transform: 'scale(0.968)' }],
+        { duration: 300, easing: ease, fill: 'forwards' }
       );
     }
 
     backdropAnim = modalEl.animate(
       [{ opacity: 0 }, { opacity: 1 }],
-      { duration: 340, easing: springEase, fill: 'none' }
+      { duration: 220, easing: ease, fill: 'none' }
     );
     backdropAnim.onfinish = () => { backdropAnim = null; };
 
-    const inner = document.getElementById('toolBody');
-    if (inner) {
-      innerAnim = inner.animate(
-        [
-          { opacity: 0, transform: 'translate3d(0,16px,0)' },
-          { opacity: 1, transform: 'translate3d(0,0,0)' }
-        ],
-        { duration: 360, delay: 50, easing: springEase, fill: 'backwards' }
-      );
-      innerAnim.onfinish = () => { innerAnim = null; };
-    }
-
-    const fullClip = window.innerWidth <= 820 ? 'inset(0px 0px 0px 0px round 26px)' : 'inset(0px 0px 0px 0px round 22px)';
-
-    if (origin && supportsClip && finalRect.width > 0 && finalRect.height > 0) {
-      const startClip = makeInset(origin, finalRect, 22);
-      const startDy = Math.max(-28, Math.min(28, (origin.top - finalRect.top) * 0.08));
-      activeAnim = dialogEl.animate(
-        [
-          { clipPath: startClip, transform: `translate3d(0,${startDy}px,0) scale(0.985)`, opacity: 0.88 },
-          { clipPath: fullClip, transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }
-        ],
-        { duration: 420, easing: springEase, fill: 'none' }
-      );
-      activeAnim.onfinish = () => { activeAnim = null; };
-    } else {
-      activeAnim = dialogEl.animate(
-        [
-          { transform: 'translate3d(0,36px,0) scale(0.96)', opacity: 0.5 },
-          { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }
-        ],
-        { duration: 360, easing: springEase, fill: 'none' }
-      );
-      activeAnim.onfinish = () => { activeAnim = null; };
-    }
+    activeAnim = dialogEl.animate(
+      [
+        { transform: mobile ? 'translate3d(0,56px,0) scale(0.965)' : 'translate3d(0,26px,0) scale(0.96)', opacity: 0 },
+        { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }
+      ],
+      { duration: mobile ? 270 : 280, easing: ease, fill: 'none' }
+    );
+    activeAnim.onfinish = () => { activeAnim = null; };
   };
 
   window.__nkMorphClose = (finishCb) => {
     if (!modalEl || !dialogEl) { finishCb?.(); return; }
     cancelMorphTimer();
     cancelActiveAnim();
-    const toolId = activeMiniTool?.id || '';
-    const targetRect = findTargetRectForTool(toolId);
     const curY = lastDragOffsetY;
     const curSc = lastDragScale;
     lastDragOffsetY = 0; lastDragScale = 1;
     dialogEl.style.transform = '';
-    const finalRect = dialogEl.getBoundingClientRect();
     miniBar?.classList.remove('is-hidden-for-modal');
 
-    const cleanupShell = () => {
+    let done = false;
+    const finishOnce = () => {
+      if (done) return;
+      done = true;
+      cancelMorphTimer();
+      cancelActiveAnim();
       if (shellEl) { shellEl.style.transform = ''; shellEl.style.opacity = ''; }
+      modalEl.style.opacity = '';
+      dialogEl.style.transform = '';
+      finishCb?.();
     };
 
-    if (!reducedMotion && typeof dialogEl.animate === 'function' && finalRect.width > 0 && finalRect.height > 0) {
+    if (!reducedMotion && typeof dialogEl.animate === 'function') {
       const closeEase = 'cubic-bezier(0.32, 0.72, 0, 1)';
-      const fullClip = window.innerWidth <= 820 ? 'inset(0px 0px 0px 0px round 26px)' : 'inset(0px 0px 0px 0px round 22px)';
+      const mobile = window.innerWidth <= 820;
 
-      if (shellEl) {
-        const curShellSc = curY > 0 ? Math.min(1, 0.955 + Math.min(1, curY / 360) * 0.045) : 0.955;
-        const curShellOp = curY > 0 ? Math.min(1, 0.7 + Math.min(1, curY / 360) * 0.3) : 0.7;
+      if (isDesktopPointer && shellEl) {
         shellAnim = shellEl.animate(
-          [
-            { transform: `scale(${curShellSc})`, opacity: curShellOp },
-            { transform: 'scale(1)', opacity: 1 }
-          ],
-          { duration: 340, easing: closeEase, fill: 'forwards' }
-        );
-      }
-
-      const inner = document.getElementById('toolBody');
-      if (inner) {
-        innerAnim = inner.animate(
-          [{ opacity: 1 }, { opacity: 0 }],
-          { duration: 150, easing: 'linear', fill: 'forwards' }
+          [{ transform: 'scale(0.968)' }, { transform: 'scale(1)' }],
+          { duration: 220, easing: closeEase, fill: 'forwards' }
         );
       }
 
@@ -1159,38 +1105,21 @@
       modalEl.style.opacity = '';
       backdropAnim = modalEl.animate(
         [{ opacity: Number.isFinite(startOpacity) ? startOpacity : 1 }, { opacity: 0 }],
-        { duration: 310, easing: closeEase, fill: 'forwards' }
+        { duration: 200, easing: closeEase, fill: 'forwards' }
       );
 
-      if (targetRect && supportsClip) {
-        const endClip = makeInset(targetRect, finalRect, 22);
-        activeAnim = dialogEl.animate(
-          [
-            { clipPath: fullClip, transform: `translate3d(0,${curY}px,0) scale(${curSc})`, opacity: 1 },
-            { clipPath: endClip, transform: 'translate3d(0,0,0) scale(0.985)', opacity: 0.2 }
-          ],
-          { duration: 330, easing: closeEase, fill: 'forwards' }
-        );
-      } else {
-        activeAnim = dialogEl.animate(
-          [
-            { transform: `translate3d(0,${curY}px,0) scale(${curSc})`, opacity: 1 },
-            { transform: 'translate3d(0,48px,0) scale(0.94)', opacity: 0 }
-          ],
-          { duration: 290, easing: closeEase, fill: 'forwards' }
-        );
-      }
-      activeAnim.onfinish = () => {
-        cancelActiveAnim();
-        cleanupShell();
-        modalEl.style.opacity = '';
-        dialogEl.style.transform = '';
-        finishCb?.();
-      };
+      activeAnim = dialogEl.animate(
+        [
+          { transform: `translate3d(0,${curY}px,0) scale(${curSc})`, opacity: 1 },
+          { transform: mobile ? `translate3d(0,${Math.max(64, curY + 56)}px,0) scale(0.955)` : 'translate3d(0,22px,0) scale(0.96)', opacity: 0 }
+        ],
+        { duration: 210, easing: closeEase, fill: 'forwards' }
+      );
+      activeAnim.onfinish = finishOnce;
+      // Safety fallback in case a WebView throttles WAAPI onfinish
+      morphTimer = setTimeout(finishOnce, 290);
     } else {
-      cleanupShell();
-      modalEl.style.opacity = '';
-      finishCb?.();
+      finishOnce();
     }
   };
 
@@ -1210,15 +1139,11 @@
   const moveDrag = (e) => {
     if (!isDragging || !dialogEl || !modalEl) return;
     const raw = e.touches[0].clientY - dragStartY;
-    dragY = raw > 0 ? raw : raw * 0.18;
-    const progress = Math.min(1, Math.max(0, dragY / 360));
-    const sc = 1 - progress * 0.11;
+    dragY = raw > 0 ? raw : raw * 0.16;
+    const progress = Math.min(1, Math.max(0, dragY / 320));
+    const sc = 1 - progress * 0.08;
     dialogEl.style.transform = `translate3d(0,${dragY}px,0) scale(${sc})`;
-    modalEl.style.opacity = String(1 - progress * 0.62);
-    if (shellEl) {
-      shellEl.style.transform = `scale(${0.955 + progress * 0.045})`;
-      shellEl.style.opacity = String(0.7 + progress * 0.3);
-    }
+    modalEl.style.opacity = String(1 - progress * 0.58);
   };
   const endDrag = () => {
     if (!isDragging || !dialogEl || !modalEl) return;

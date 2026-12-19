@@ -107,11 +107,11 @@ body.modal-open .os-shell{
   border:1px solid var(--line);background:var(--surface);
   transition:border-color .15s var(--ease),background-color .15s var(--ease);
 }
-.search-row:focus-within{border-color:var(--line-hi);background:var(--surface-2)}
+.search-row:focus-within{border-color:var(--line-hi);background:var(--surface-2);box-shadow:0 0 0 3px var(--accent-soft)}
 .search-symbol{display:inline-flex;color:var(--dim);margin-right:8px;flex:0 0 auto}
 .search{
   width:100%;min-width:0;border:0;background:transparent;
-  color:var(--ink);font-size:13px;outline:none;
+  color:var(--ink);font-size:13px;outline:none;box-shadow:none;-webkit-appearance:none;appearance:none;
 }
 .search::placeholder{color:var(--dim)}
 .searchclear{
