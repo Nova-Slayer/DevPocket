@@ -362,9 +362,11 @@
 }
 .categories::-webkit-scrollbar{display:none}
 .cat-glider{
-  position:absolute;top:3px;left:0;height:30px;border-radius:calc(var(--r-md) - 3px);
+  position:absolute;top:3px;left:0;width:1px;height:30px;border-radius:calc(var(--r-md) - 3px);
   background:var(--accent);pointer-events:none;z-index:0;
-  transform:translate3d(0,0,0);transition:transform .3s var(--fluid),width .3s var(--fluid);
+  transform-origin:left center;
+  transform:translate3d(0,0,0) scaleX(44);
+  transition:transform .28s var(--fluid);
   will-change:transform;
 }
 .category-tile{
@@ -470,11 +472,11 @@
     box-shadow:var(--sheen),0 14px 34px -10px rgba(0,0,0,.68);
   }
   .mbar-glider{
-    position:absolute;top:6px;left:0;height:46px;border-radius:999px;
+    position:absolute;top:6px;left:6px;width:calc((100% - 12px) / 5);height:46px;border-radius:999px;
     background:var(--accent-soft-2);border:1px solid var(--line);
     pointer-events:none;z-index:0;
-    transform:translate3d(6px,0,0);
-    transition:transform .36s var(--fluid),width .36s var(--fluid);
+    transform:translate3d(0,0,0);
+    transition:transform .28s var(--fluid);
     will-change:transform;
   }
   .mbar-btn{
