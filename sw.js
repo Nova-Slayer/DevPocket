@@ -1,13 +1,14 @@
-const CACHE = 'nullkit-v6';
+const CACHE = 'nullkit-v7';
 const ASSETS = [
+  './',
   './manifest.json',
   './assets/icons/favicon.svg',
-  './assets/css/tokens.css?v=6',
-  './assets/css/shell.css?v=6',
-  './assets/css/studio.css?v=6',
-  './assets/js/tools-data.js?v=6',
-  './assets/js/tools-engine.js?v=6',
-  './assets/js/app.js?v=6'
+  './assets/css/tokens.css?v=7',
+  './assets/css/shell.css?v=7',
+  './assets/css/studio.css?v=7',
+  './assets/js/tools-data.js?v=7',
+  './assets/js/tools-engine.js?v=7',
+  './assets/js/app.js?v=7'
 ];
 
 self.addEventListener('install', (event) => {
@@ -40,19 +41,19 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
 
-  // ALWAYS network-first for HTML navigations so the official bare URL never sticks on stale UI
+  // Network-first for HTML navigations (store under './' to avoid cleanUrls /index.html 301 trap)
   const isNav = event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
   if (isNav) {
     event.respondWith(
       fetch(event.request, { cache: 'no-store' })
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.ok && !res.redirected) {
             const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+            caches.open(CACHE).then((cache) => cache.put('./', copy));
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('./'))
     );
     return;
   }
@@ -62,7 +63,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(event.request).then((cached) => {
       const network = fetch(event.request)
         .then((res) => {
-          if (res && res.ok && res.type === 'basic') {
+          if (res && res.ok && !res.redirected && res.type === 'basic') {
             const copy = res.clone();
             caches.open(CACHE).then((cache) => cache.put(event.request, copy));
           }

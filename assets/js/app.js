@@ -9,6 +9,7 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeDecode = (s) => { try { return decodeURIComponent(s); } catch (_) { return String(s ?? ''); } };
   const safeRead = window.__dpSafeRead || ((k, d) => { try { const r = localStorage.getItem(k); return r === null ? d : JSON.parse(r); } catch (_) { return d; } });
   const safeWrite = window.__dpSafeWrite || ((k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } });
   const toast = window.__dpToast || ((m) => { const t = $('#toast'); if (!t) return; t.textContent = m; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800); });
@@ -71,6 +72,9 @@
       glider.style.width = active.offsetWidth + 'px';
       glider.style.transform = `translate3d(${active.offsetLeft}px,0,0)`;
       if (instant) { void glider.offsetWidth; glider.style.transition = ''; }
+      if (container.scrollWidth > container.clientWidth) {
+        active.scrollIntoView({ behavior: instant ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
+      }
     };
     requestAnimationFrame(() => move(true));
     window.addEventListener('resize', () => move(true), { passive: true });
@@ -363,20 +367,25 @@
       ssBadge.classList.remove('nk-pop'); void ssBadge.offsetWidth; ssBadge.classList.add('nk-pop');
     }
     if (ssResults) {
-      ssResults.innerHTML = cards.map((c) => `
+      ssResults.innerHTML = cards.map((c) => {
+        const preview = c.out.length > 2000 ? c.out.slice(0, 2000) + '\n…(truncated preview)' : c.out;
+        return `
         <div class="ss-res-card nk-fade-in">
           <div class="ss-res-head"><strong>${esc(c.title)}</strong><span>${esc(c.meta)}</span></div>
-          <pre class="ss-res-pre">${esc(c.out)}</pre>
+          <pre class="ss-res-pre">${esc(preview)}</pre>
           <div class="ss-res-acts">
             <button class="ss-mini primary" type="button" data-copy-raw="${esc(encodeURIComponent(c.out))}">Copy</button>
             <button class="ss-mini" type="button" data-dp-tool="${esc(c.tool)}">Full Tool ↗</button>
           </div>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
     }
   };
 
-  ssInput?.addEventListener('input', () => detectAndRun(ssInput.value));
+  let ssRaf = 0;
+  ssInput?.addEventListener('input', () => {
+    if (!ssRaf) ssRaf = requestAnimationFrame(() => { ssRaf = 0; detectAndRun(ssInput.value); });
+  });
   $$('[data-ss-sample]').forEach((btn) => btn.addEventListener('click', () => {
     const val = ssSamples[btn.dataset.ssSample] || '';
     if (ssInput) { ssInput.value = val; detectAndRun(val); }
@@ -858,7 +867,13 @@
     if (open && open.dataset.dpOpen === 'palette') { openPalette(); return; }
 
     const tb = e.target.closest('[data-dp-tool]');
-    if (tb) { closeOverlay(tb.closest('.dp-overlay')); window.__dpOpenTool?.(tb.dataset.dpTool); return; }
+    if (tb) {
+      const fromOverlay = !!tb.closest('.dp-overlay');
+      closeOverlay(tb.closest('.dp-overlay'));
+      if (fromOverlay) clearOriginRect();
+      window.__dpOpenTool?.(tb.dataset.dpTool);
+      return;
+    }
 
     const sib = e.target.closest('[data-dp-sib]');
     if (sib) { window.__dpOpenTool?.(sib.dataset.dpSib); return; }
@@ -870,11 +885,11 @@
     if (openSet) { switchView('sets'); return; }
 
     const editSet = e.target.closest('[data-edit-set]');
-    if (editSet) { openSetModal(decodeURIComponent(editSet.dataset.editSet)); return; }
+    if (editSet) { openSetModal(safeDecode(editSet.dataset.editSet)); return; }
 
     const delSet = e.target.closest('[data-del-set]');
     if (delSet) {
-      const name = decodeURIComponent(delSet.dataset.delSet);
+      const name = safeDecode(delSet.dataset.delSet);
       delete collections[name];
       safeWrite('dp-custom-collections', collections);
       renderSetsView(); updateStats();
@@ -883,7 +898,7 @@
     }
 
     const cRaw = e.target.closest('[data-copy-raw]');
-    if (cRaw) { copyText(decodeURIComponent(cRaw.dataset.copyRaw)); return; }
+    if (cRaw) { copyText(safeDecode(cRaw.dataset.copyRaw)); return; }
   });
 
   // Global keyboard shortcuts
@@ -904,16 +919,22 @@
   const miniBar = $('#miniToolBar'), mtbIcon = $('#mtbIcon'), mtbName = $('#mtbName'), mtbMeta = $('#mtbMeta');
   let activeMiniTool = null;
   let lastOriginRect = null;
-  let morphBusy = false;
+  let lastOriginTs = 0;
+  let morphTimer = 0;
+
+  const clearOriginRect = () => { lastOriginRect = null; lastOriginTs = 0; };
+  const cancelMorphTimer = () => { if (morphTimer) { clearTimeout(morphTimer); morphTimer = 0; } };
+  const freshOriginRect = () => (lastOriginRect && performance.now() - lastOriginTs < 1200) ? lastOriginRect : null;
 
   // Capture exact screen rect of ANY clicked tool trigger before openTool runs
   document.addEventListener('pointerdown', (e) => {
     const trig = e.target.closest('[data-tool], [data-dp-tool], .shelf-card, .mini-row, .mtb-launch, .mtb-open-btn, .spot-launch');
-    if (!trig) return;
+    if (!trig || trig.closest('#modal') || trig.closest('.dp-overlay')) return;
     const card = trig.closest('.toolcard, .mini-tool-bar, .shelf-card, .ss-res-card') || trig;
     const r = card.getBoundingClientRect();
     if (r.width > 12 && r.height > 12) {
       lastOriginRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+      lastOriginTs = performance.now();
     }
   }, { passive: true, capture: true });
 
@@ -951,17 +972,18 @@
 
   window.__nkMorphOpen = () => {
     if (!modalEl || !dialogEl) return;
-    morphBusy = true;
+    cancelMorphTimer();
     miniBar?.classList.add('is-hidden-for-modal');
     dialogEl.classList.remove('is-closing', 'is-morphing', 'is-dragging');
+    modalEl.style.opacity = '';
     dialogEl.style.transform = '';
     dialogEl.style.opacity = '';
     dialogEl.style.borderRadius = '';
 
-    // Show modal temporarily to measure exact final dialog rect
     modalEl.classList.add('open');
     const finalRect = dialogEl.getBoundingClientRect();
-    const origin = lastOriginRect;
+    const origin = freshOriginRect();
+    clearOriginRect();
 
     if (origin && finalRect.width > 0 && finalRect.height > 0 && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       const dx = origin.left - finalRect.left;
@@ -978,21 +1000,18 @@
         dialogEl.style.borderRadius = '';
         dialogEl.style.opacity = '1';
       });
-      setTimeout(() => {
+      morphTimer = setTimeout(() => {
+        morphTimer = 0;
         dialogEl.classList.remove('is-morphing');
         dialogEl.style.transform = '';
         dialogEl.style.opacity = '';
-        morphBusy = false;
       }, 440);
-    } else {
-      morphBusy = false;
     }
   };
 
   window.__nkMorphClose = (finishCb) => {
     if (!modalEl || !dialogEl) { finishCb?.(); return; }
-    if (morphBusy) { /* allow responsive close */ }
-    morphBusy = true;
+    cancelMorphTimer();
     const toolId = activeMiniTool?.id || '';
     const targetRect = findTargetRectForTool(toolId);
     const finalRect = dialogEl.getBoundingClientRect();
@@ -1010,31 +1029,32 @@
       dialogEl.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`;
       dialogEl.style.borderRadius = '24px';
       dialogEl.style.opacity = '0.35';
-      setTimeout(() => {
+      morphTimer = setTimeout(() => {
+        morphTimer = 0;
         modalEl.style.opacity = '';
         dialogEl.classList.remove('is-closing');
         dialogEl.style.transform = '';
         dialogEl.style.borderRadius = '';
         dialogEl.style.opacity = '';
-        morphBusy = false;
         finishCb?.();
-      }, 330);
+      }, 340);
     } else {
-      morphBusy = false;
       finishCb?.();
     }
   };
 
-  // Interactive 1:1 Swipe-Down to Dismiss Sheet (mobile touch physics like Apple Music!)
+  // Interactive 1:1 Swipe-Down to Dismiss Sheet (mobile touch physics)
   const dragHead = $('#dialogDragHead'), grabHandle = document.querySelector('.sheet-grab');
   let dragStartY = 0, dragY = 0, dragStartT = 0, isDragging = false;
   const startDrag = (e) => {
     if (window.innerWidth > 820 || !modalEl?.classList.contains('open')) return;
     if (e.target.closest('button')) return;
+    cancelMorphTimer();
     isDragging = true;
     dragStartY = e.touches[0].clientY;
     dragY = 0;
     dragStartT = performance.now();
+    dialogEl?.classList.remove('is-morphing', 'is-closing');
     dialogEl?.classList.add('is-dragging');
   };
   const moveDrag = (e) => {
