@@ -639,9 +639,11 @@
     const idx = layoutOrder.indexOf(mode);
     if (viewGlider) viewGlider.style.transform = `translate3d(${idx * 30}px,0,0)`;
     if (mode !== 'matrix') inspector?.classList.remove('show');
-    else {
+    else if (window.innerWidth > 820) {
       const first = catalog()[0];
       if (first) updateInspector(first);
+    } else {
+      inspector?.classList.remove('show');
     }
     if (animate) triggerAnim(gridEl, 'nk-fade-in');
     safeWrite('devpocket-view', mode);
@@ -1024,10 +1026,14 @@
     activeAnim = null; backdropAnim = null; innerAnim = null; shellAnim = null;
   };
   const makeInset = (srcRect, dstRect, radius = 22) => {
+    const sr = srcRect.left + srcRect.width;
+    const sb = srcRect.top + srcRect.height;
+    const dr = dstRect.left + dstRect.width;
+    const db = dstRect.top + dstRect.height;
     const top = Math.max(0, srcRect.top - dstRect.top);
     const left = Math.max(0, srcRect.left - dstRect.left);
-    const right = Math.max(0, dstRect.right - srcRect.right);
-    const bottom = Math.max(0, dstRect.bottom - srcRect.bottom);
+    const right = Math.max(0, dr - sr);
+    const bottom = Math.max(0, db - sb);
     return `inset(${Math.round(top)}px ${Math.round(right)}px ${Math.round(bottom)}px ${Math.round(left)}px round ${radius}px)`;
   };
 

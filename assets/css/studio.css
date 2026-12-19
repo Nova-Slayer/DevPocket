@@ -17,9 +17,9 @@
   padding:2px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);
   font-variant-numeric:tabular-nums;
 }
-.tool-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tool-controls{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;width:100%}
 .control-button{
-  height:32px;padding:0 11px;border-radius:var(--r-sm);
+  height:34px;padding:0 12px;border-radius:var(--r-sm);white-space:nowrap;flex:0 0 auto;
   border:1px solid var(--line);background:var(--surface);color:var(--ink-2);
   font-size:12px;font-weight:600;
   transition:border-color .14s var(--ease),background-color .14s var(--ease),color .14s var(--ease);
@@ -28,7 +28,7 @@
 .control-button.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 
 .sort-label{
-  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;
+  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;flex:0 0 auto;
   border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);
   font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;color:var(--dim);
 }
@@ -38,18 +38,20 @@
 }
 .sort-label select option{background:var(--surface-2);color:var(--ink)}
 
-/* 3-way view mode switcher with gliding pill */
+/* Exact-fit 4-way view mode switcher (zero wrap, dead-center gliding pill!) */
 .view-switch{
-  position:relative;display:inline-flex;padding:3px;gap:2px;
+  position:relative;display:inline-flex;align-items:center;padding:3px;gap:2px;
+  width:124px;height:34px;margin-left:auto;flex:0 0 124px;
   border-radius:var(--r-sm);border:1px solid var(--line);background:var(--recess);
 }
 .view-glider{
-  position:absolute;top:3px;left:3px;width:28px;height:24px;
+  position:absolute;top:3px;left:3px;width:28px;height:26px;
   border-radius:calc(var(--r-sm) - 2px);background:var(--surface-3);box-shadow:var(--sheen);
   transform:translate3d(0,0,0);transition:transform .26s var(--fluid);pointer-events:none;
 }
 .view-btn{
-  position:relative;z-index:1;width:28px;height:24px;border-radius:calc(var(--r-sm) - 2px);
+  position:relative;z-index:1;width:28px;height:26px;flex:0 0 28px;
+  border-radius:calc(var(--r-sm) - 2px);
   display:grid;place-items:center;color:var(--dim);transition:color .16s var(--fluid);
 }
 .view-btn:hover,.view-btn.active{color:var(--ink)}
@@ -543,10 +545,12 @@ input[type="checkbox"]{accent-color:var(--ink);width:15px;height:15px}
   .grid.list-view .card-body{flex-direction:column;gap:2px}
   .grid.list-view .toolcard p{display:none}
   .split{grid-template-columns:1fr}
-  .m-act-btn.hide-sm{display:none}
   .sheet-grab{display:block}
+  .modal-meta{display:none}
+  .m-act-btn.hide-sm{display:none}
+  .matrix-inspector{display:none!important}
   .modal{padding:0;align-items:flex-end}
-  .dialog{height:94dvh;border-radius:26px 26px 0 0}
+  .dialog{height:92dvh;border-radius:26px 26px 0 0}
   .mini-tool-bar{
     left:14px;right:14px;width:auto;
     bottom:calc(82px + env(safe-area-inset-bottom,0px));
