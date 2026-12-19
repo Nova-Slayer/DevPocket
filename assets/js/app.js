@@ -78,7 +78,6 @@
   };
 
   const syncCatGlider = mountHorizontalGlider($('#categories'), '.category-tile', 'cat-glider');
-  const syncSpGlider = mountHorizontalGlider($('#spTabs'), '.sp-tab', 'sp-glider');
   window.__nkSyncCatGlider = syncCatGlider;
 
   const railGlider = $('#railGlider');
@@ -214,77 +213,188 @@
   const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   if ($('#homeGreeting')) $('#homeGreeting').textContent = `${greet} · NullKit Workspace`;
 
-  // ── Inline Live Scratchpad (Home) ───────────────────────────────────────
-  const spInput = $('#spInput'), spOut = $('#spOut'), spStatus = $('#spStatus');
-  const spFull = $('#spFull'), spCopy = $('#spCopy');
-  let spMode = 'json';
-  const spPresets = {
-    json: { tool: 'json', lbl: 'JSON Payload', sample: '{"workspace":"NullKit","tools":150,"offline":true}' },
-    b64: { tool: 'base64', lbl: 'UTF-8 Text', sample: 'NullKit — tactile local developer OS.' },
-    uuid: { tool: 'uuid', lbl: 'Count (1–10)', sample: '3' },
-    url: { tool: 'url', lbl: 'URL / Query', sample: 'https://nullkit.web.app/?q=json formatter&mode=fast' },
-    unix: { tool: 'timestamp', lbl: 'Unix ms / sec', sample: '' }
+  // ── Smart Auto-Detecting Command Stage (Home signature feature!) ────────
+  const ssInput = $('#ssInput'), ssBadge = $('#ssBadge'), ssResults = $('#ssResults');
+  const ssSamples = {
+    json: '{"studio":"NullKit","tools":150,"engine":"local-first","tags":["fast","clean"]}',
+    jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJudnNsIiwiYXBwIjoiTnVsbEtpdCIsInJvbGUiOiJjcmVhdG9yIn0.signature',
+    url: 'https://nullkit.web.app/tools?cat=Format&sort=az&theme=obsidian#index',
+    unix: String(Math.floor(Date.now() / 1000)),
+    hex: '#1c1f26',
+    b64: 'TnVsbEtpdCDigJQgMTUwIHByZWNpc2lvbiBkZXYgaW5zdHJ1bWVudHM='
   };
-  const makeUuid = () => {
-    if (crypto?.randomUUID) return crypto.randomUUID();
-    const b = crypto.getRandomValues(new Uint8Array(16));
-    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
-    const hx = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-    return `${hx.slice(0, 8)}-${hx.slice(8, 12)}-${hx.slice(12, 16)}-${hx.slice(16, 20)}-${hx.slice(20)}`;
+
+  const b64Encode = (s) => {
+    const bytes = new TextEncoder().encode(s);
+    let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
   };
-  const runSp = () => {
-    if (!spInput || !spOut) return;
-    const v = spInput.value;
-    try {
-      if (spMode === 'json') {
-        spOut.textContent = JSON.stringify(JSON.parse(v), null, 2);
-        if (spStatus) spStatus.textContent = 'VALID';
-      } else if (spMode === 'b64') {
-        const bytes = new TextEncoder().encode(v);
-        let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
-        spOut.textContent = btoa(bin);
-        if (spStatus) spStatus.textContent = `${spOut.textContent.length}B`;
-      } else if (spMode === 'uuid') {
-        const n = Math.max(1, Math.min(10, parseInt(v, 10) || 3));
-        spOut.textContent = Array.from({ length: n }, makeUuid).join('\n');
-        if (spStatus) spStatus.textContent = `×${n}`;
-      } else if (spMode === 'url') {
-        spOut.textContent = encodeURIComponent(v);
-        if (spStatus) spStatus.textContent = 'ENCODED';
-      } else if (spMode === 'unix') {
-        const raw = v.trim() || String(Date.now());
-        const num = Number(raw);
-        if (!Number.isFinite(num)) throw new Error('Invalid timestamp');
-        const ms = raw.replace(/\D/g, '').length <= 10 ? num * 1000 : num;
-        const d = new Date(ms);
-        if (Number.isNaN(d.getTime())) throw new Error('Out of range');
-        spOut.textContent = `ISO  : ${d.toISOString()}\nUTC  : ${d.toUTCString()}\nUnix : ${Math.floor(ms / 1000)}`;
-        if (spStatus) spStatus.textContent = 'SYNCED';
+  const b64Decode = (s) => {
+    const norm = s.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+    const bin = atob(pad);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  };
+
+  const detectAndRun = (raw) => {
+    const s = raw.trim();
+    const cards = [];
+    let label = 'Smart Detect';
+
+    if (!s) {
+      label = 'Ready';
+      cards.push(
+        { title: 'UUID v4', meta: 'CSPRNG', tool: 'uuid', out: (crypto?.randomUUID ? [crypto.randomUUID(), crypto.randomUUID()] : ['Click Full Tool to generate']).join('\n') },
+        { title: 'Current Timestamp', meta: 'UTC / UNIX', tool: 'timestamp', out: `Unix : ${Math.floor(Date.now() / 1000)}\nISO  : ${new Date().toISOString()}` },
+        { title: 'Quick Password', meta: '20 CHARS', tool: 'password', out: (() => { const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*'; const arr = new Uint32Array(20); crypto.getRandomValues(arr); return [...arr].map((n) => abc[n % abc.length]).join(''); })() }
+      );
+    } else if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(s)) {
+      label = 'JWT Token';
+      try {
+        const [h, p] = s.split('.');
+        cards.push(
+          { title: 'JWT Header', meta: 'DECODED', tool: 'jwt', out: JSON.stringify(JSON.parse(b64Decode(h)), null, 2) },
+          { title: 'JWT Payload', meta: 'CLAIMS', tool: 'jwt', out: JSON.stringify(JSON.parse(b64Decode(p)), null, 2) }
+        );
+      } catch (_) {
+        cards.push({ title: 'JWT Token', meta: 'INVALID', tool: 'jwt', out: 'Could not decode Base64URL segments.' });
       }
-    } catch (e) {
-      spOut.textContent = 'Error: ' + e.message;
-      if (spStatus) spStatus.textContent = 'ERR';
+    } else if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(s)) {
+      label = 'HEX Color';
+      let h = s.slice(1);
+      if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+      const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+      const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, l = (max + min) / 2;
+      const d = max - min;
+      const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+      let hue = 0;
+      if (d !== 0) {
+        const rn = r / 255, gn = g / 255, bn = b / 255;
+        hue = max === rn ? ((gn - bn) / d + 6) % 6 : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+        hue *= 60;
+      }
+      cards.push(
+        { title: 'RGB', meta: 'COLOR', tool: 'color', out: `rgb(${r}, ${g}, ${b})` },
+        { title: 'HSL', meta: 'COLOR', tool: 'color', out: `hsl(${Math.round(hue)}, ${Math.round(sat * 100)}%, ${Math.round(l * 100)}%)` },
+        { title: 'CSS Variable', meta: 'TOKEN', tool: 'color', out: `--color: #${h.toLowerCase()};` }
+      );
+    } else if ((s.startsWith('{') || s.startsWith('['))) {
+      try {
+        const parsed = JSON.parse(s);
+        label = Array.isArray(parsed) ? `JSON Array (${parsed.length})` : `JSON Object (${Object.keys(parsed).length} keys)`;
+        cards.push(
+          { title: 'Prettified', meta: '2-SPACE', tool: 'json', out: JSON.stringify(parsed, null, 2) },
+          { title: 'Minified', meta: 'COMPACT', tool: 'json', out: JSON.stringify(parsed) },
+          { title: 'Keys / Info', meta: 'SCHEMA', tool: 'json-ts', out: Array.isArray(parsed) ? `Array length: ${parsed.length}` : Object.entries(parsed).map(([k, v]) => `${k}: ${typeof v}`).join('\n') }
+        );
+      } catch (e) {
+        label = 'Invalid JSON';
+        cards.push({ title: 'Syntax Error', meta: 'JSON', tool: 'jsonrepair', out: e.message });
+      }
+    } else if (/^https?:\/\//i.test(s)) {
+      label = 'URL';
+      try {
+        const u = new URL(s);
+        const params = [...u.searchParams.entries()].map(([k, v]) => `${k} = ${v}`).join('\n') || '(none)';
+        cards.push(
+          { title: 'Query Params', meta: `${u.searchParams.size} ITEMS`, tool: 'query', out: params },
+          { title: 'URL Components', meta: 'PARSED', tool: 'url', out: `origin : ${u.origin}\npath   : ${u.pathname}\nhash   : ${u.hash || '(none)'}` },
+          { title: 'Encoded', meta: 'URI', tool: 'url', out: encodeURIComponent(s) }
+        );
+      } catch (_) {}
+    } else if (/^\d{10,13}$/.test(s)) {
+      label = 'Unix Timestamp';
+      const ms = s.length <= 10 ? Number(s) * 1000 : Number(s);
+      const d = new Date(ms);
+      cards.push(
+        { title: 'ISO 8601', meta: 'UTC', tool: 'timestamp', out: d.toISOString() },
+        { title: 'Readable Date', meta: 'LOCAL', tool: 'timestamp', out: d.toLocaleString() },
+        { title: 'Relative', meta: 'SECONDS', tool: 'timestamp', out: `${Math.floor(ms / 1000)} sec\n${ms} ms` }
+      );
+    } else if (/^[A-Za-z0-9+/]+={0,2}$/.test(s) && s.length >= 8 && s.length % 4 === 0) {
+      try {
+        const dec = b64Decode(s);
+        if (/^[\x09\x0A\x0D\x20-\x7E\u00A0-\uFFFF]+$/.test(dec)) {
+          label = 'Base64';
+          cards.push(
+            { title: 'Decoded UTF-8', meta: 'BASE64', tool: 'base64', out: dec },
+            { title: 'Text Stats', meta: 'INFO', tool: 'text', out: `Length: ${dec.length} chars\nBytes : ${new TextEncoder().encode(dec).length}` }
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (!cards.length) {
+      label = 'Text';
+      const words = s.split(/\s+/).length;
+      const slug = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      cards.push(
+        { title: 'Base64 Encode', meta: 'ENCODE', tool: 'base64', out: b64Encode(s) },
+        { title: 'URL Encode', meta: 'ENCODE', tool: 'url', out: encodeURIComponent(s) },
+        { title: 'Slug & Stats', meta: `${words} WORDS`, tool: 'slug', out: `${slug}\n${s.length} chars · ${s.split(/\r?\n/).length} lines` }
+      );
+    }
+
+    if (ssBadge) {
+      ssBadge.textContent = `● ${label}`;
+      ssBadge.classList.remove('nk-pop'); void ssBadge.offsetWidth; ssBadge.classList.add('nk-pop');
+    }
+    if (ssResults) {
+      ssResults.innerHTML = cards.map((c) => `
+        <div class="ss-res-card nk-fade-in">
+          <div class="ss-res-head"><strong>${esc(c.title)}</strong><span>${esc(c.meta)}</span></div>
+          <pre class="ss-res-pre">${esc(c.out)}</pre>
+          <div class="ss-res-acts">
+            <button class="ss-mini primary" type="button" data-copy-raw="${esc(encodeURIComponent(c.out))}">Copy</button>
+            <button class="ss-mini" type="button" data-dp-tool="${esc(c.tool)}">Full Tool ↗</button>
+          </div>
+        </div>
+      `).join('');
     }
   };
-  const selectSp = (mode) => {
-    const p = spPresets[mode]; if (!p) return;
-    spMode = mode;
-    $$('.sp-tab').forEach((b) => {
-      const a = b.dataset.sp === mode;
-      b.classList.toggle('active', a);
-      b.setAttribute('aria-selected', String(a));
-    });
-    syncSpGlider();
-    if ($('#spInLbl')) $('#spInLbl').textContent = p.lbl;
-    if (spInput) spInput.value = mode === 'unix' ? String(Date.now()) : p.sample;
-    if (spFull) spFull.dataset.dpTool = p.tool;
-    runSp();
-    triggerAnim(document.querySelector('.sp-grid'), 'nk-fade-in');
+
+  ssInput?.addEventListener('input', () => detectAndRun(ssInput.value));
+  $$('[data-ss-sample]').forEach((btn) => btn.addEventListener('click', () => {
+    const val = ssSamples[btn.dataset.ssSample] || '';
+    if (ssInput) { ssInput.value = val; detectAndRun(val); }
+  }));
+  detectAndRun('');
+
+  // Quick button: jump straight to Periodic Matrix view
+  $('#openMatrixBtn')?.addEventListener('click', () => {
+    setLayout('matrix', false);
+    switchView('tools');
+  });
+
+  // ── Fast Ease-Out Counter Animation on Home Load ────────────────────────
+  const animCounter = (el, target) => {
+    if (!el || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const dur = 480, start = performance.now();
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = String(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   };
-  $$('.sp-tab').forEach((b) => b.addEventListener('click', () => selectSp(b.dataset.sp)));
-  spInput?.addEventListener('input', runSp);
-  spCopy?.addEventListener('click', () => { if (spOut?.textContent) copyText(spOut.textContent); });
-  selectSp('json');
+  animCounter($('#statTotal'), 150);
+
+  // Desktop-only pointer spotlight on Bento Category cards (1 rAF-throttled)
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    let spotRaf = 0;
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest?.('.bcat-card');
+      if (!card || spotRaf) return;
+      spotRaf = requestAnimationFrame(() => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        spotRaf = 0;
+      });
+    }, { passive: true });
+  }
 
   // ── Category metadata for Home Bento ────────────────────────────────────
   const catMeta = [
@@ -433,21 +543,57 @@
     renderLogView(); updateStats(); toast('Copy log cleared');
   });
 
-  // ── 3-Way Catalog Layout Switcher (Cards / Compact / Table) ─────────────
-  const gridEl = $('#grid'), viewGlider = $('#viewGlider');
-  const layoutOrder = ['cards', 'compact', 'list'];
+  // ── 4-Way Catalog Layout Switcher (Matrix / Cards / Compact / Table) ────
+  const gridEl = $('#grid'), viewGlider = $('#viewGlider'), inspector = $('#matrixInspector');
+  const layoutOrder = ['matrix', 'cards', 'compact', 'list'];
+  const updateInspector = (tool) => {
+    if (!inspector || !tool) return;
+    const all = catalog();
+    const code = `${tool.cat.slice(0, 3).toUpperCase()}-${String(all.indexOf(tool) + 1).padStart(3, '0')}`;
+    inspector.innerHTML = `
+      <span class="mi-ico" aria-hidden="true">${esc(tool.icon)}</span>
+      <div class="mi-copy">
+        <strong>${esc(tool.name)} <small>${esc(code)}</small> <small>${esc(tool.cat)}</small></strong>
+        <p>${esc(tool.desc)}</p>
+      </div>
+      <div class="actions">
+        <button class="btn sm" type="button" data-nk-fav="${esc(tool.id)}">${getFavIds().includes(tool.id) ? '★ Saved' : '☆ Save'}</button>
+        <button class="btn sm primary" type="button" data-dp-tool="${esc(tool.id)}">Launch ↗</button>
+      </div>
+    `;
+    inspector.classList.add('show');
+  };
   const setLayout = (mode, animate = true) => {
-    if (!layoutOrder.includes(mode)) mode = 'cards';
+    if (!layoutOrder.includes(mode)) mode = 'matrix';
+    gridEl?.classList.toggle('matrix-view', mode === 'matrix');
     gridEl?.classList.toggle('compact-view', mode === 'compact');
     gridEl?.classList.toggle('list-view', mode === 'list');
     $$('[data-layout]').forEach((b) => b.classList.toggle('active', b.dataset.layout === mode));
     const idx = layoutOrder.indexOf(mode);
     if (viewGlider) viewGlider.style.transform = `translate3d(${idx * 30}px,0,0)`;
+    if (mode !== 'matrix') inspector?.classList.remove('show');
+    else {
+      const first = catalog()[0];
+      if (first) updateInspector(first);
+    }
     if (animate) triggerAnim(gridEl, 'nk-fade-in');
     safeWrite('devpocket-view', mode);
   };
-  setLayout(safeRead('devpocket-view', 'cards'), false);
+  const savedLayout = safeRead('devpocket-view', 'matrix');
+  setLayout(layoutOrder.includes(savedLayout) ? savedLayout : 'matrix', false);
   $$('[data-layout]').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout, true)));
+
+  // Hovering any tile in Periodic Matrix mode smoothly updates the Inspector Dock
+  gridEl?.addEventListener('pointerover', (e) => {
+    if (!gridEl.classList.contains('matrix-view')) return;
+    const btn = e.target.closest('[data-tool]');
+    if (!btn) return;
+    const tool = catalog().find((t) => t.id === btn.dataset.tool);
+    if (!tool) return;
+    gridEl.querySelector('.is-inspected')?.classList.remove('is-inspected');
+    btn.closest('.toolcard')?.classList.add('is-inspected');
+    updateInspector(tool);
+  });
 
   // ── Dual-Pane Modal Siblings & Actions ──────────────────────────────────
   const renderModalSiblings = (currentTool) => {
@@ -679,7 +825,8 @@
     const favBtn = e.target.closest('[data-nk-fav]');
     if (favBtn) {
       e.stopPropagation();
-      window.__dpToggleFav?.(favBtn.dataset.nkFav);
+      const on = window.__dpToggleFav?.(favBtn.dataset.nkFav);
+      if (favBtn.closest('#matrixInspector')) favBtn.textContent = on ? '★ Saved' : '☆ Save';
       if (currentView === 'saved') renderSavedView();
       updateStats();
       return;
@@ -736,10 +883,17 @@
   window.addEventListener('resize', () => syncRailGlider(true), { passive: true });
   window.addEventListener('storage', () => { updateStats(); if (currentView === 'home') renderHome(); });
 
-  // Service worker (force immediate update check so new deploys appear fast)
+  // Service worker: relative scope (works on Firebase AND GitHub Pages) + auto-reload on version bump
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data?.type === 'NK_SW_UPDATED' && !reloaded) {
+        reloaded = true;
+        location.reload();
+      }
+    });
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
         .then((reg) => { reg.update().catch(() => {}); })
         .catch(() => {});
     });

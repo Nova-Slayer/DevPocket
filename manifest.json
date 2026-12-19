@@ -1,14 +1,14 @@
 {
-  "name": "NullKit — Developer Instrumentarium",
+  "name": "NullKit — Developer Instrument OS",
   "short_name": "NullKit",
-  "description": "150 precision browser-based developer utilities. Local-first, offline-ready, zero telemetry.",
-  "start_url": "/",
+  "description": "150 precision browser-based developer utilities. Auto-detecting command stage, periodic matrix, local-first PWA.",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#060607",
-  "theme_color": "#060607",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
   "icons": [
     {
-      "src": "/assets/icons/favicon.svg",
+      "src": "./assets/icons/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

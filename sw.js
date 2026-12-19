@@ -1,28 +1,37 @@
-const CACHE = 'nullkit-v4';
+const CACHE = 'nullkit-v5';
 const ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/assets/icons/favicon.svg',
-  '/assets/css/tokens.css?v=4',
-  '/assets/css/shell.css?v=4',
-  '/assets/css/studio.css?v=4',
-  '/assets/js/tools-data.js?v=4',
-  '/assets/js/tools-engine.js?v=4',
-  '/assets/js/app.js?v=4'
+  './manifest.json',
+  './assets/icons/favicon.svg',
+  './assets/css/tokens.css?v=5',
+  './assets/css/shell.css?v=5',
+  './assets/css/studio.css?v=5',
+  './assets/js/tools-data.js?v=5',
+  './assets/js/tools-engine.js?v=5',
+  './assets/js/app.js?v=5'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(ASSETS))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+      .then((keys) => {
+        const old = keys.filter((k) => k !== CACHE);
+        return Promise.all(old.map((k) => caches.delete(k))).then(() => old.length > 0);
+      })
+      .then((hadOld) => self.clients.claim().then(() => hadOld))
+      .then((hadOld) => {
+        if (!hadOld) return;
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+          clients.forEach((c) => c.postMessage({ type: 'NK_SW_UPDATED', version: CACHE }));
+        });
+      })
   );
 });
 
@@ -31,24 +40,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
 
-  // Network-first for HTML navigations so users ALWAYS see the latest UI immediately
+  // ALWAYS network-first for HTML navigations so the official bare URL never sticks on stale UI
   const isNav = event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
   if (isNav) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+            caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
           }
           return res;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('/index.html')))
+        .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
-  // Stale-while-revalidate for static assets (instant load + offline ready)
+  // Stale-while-revalidate for versioned static assets
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const network = fetch(event.request)

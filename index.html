@@ -10,9 +10,9 @@
 <meta property="og:title" content="NullKit — Developer Instrument OS">
 <meta property="og:description" content="150 fast, local-first developer utilities inside a customizable zero-lag workspace.">
 <meta property="og:url" content="https://nullkit.web.app/">
-<link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
-<link rel="apple-touch-icon" href="/assets/icons/favicon.svg">
-<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg">
+<link rel="apple-touch-icon" href="./assets/icons/favicon.svg">
+<link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -27,9 +27,9 @@ try{
   r.setAttribute('data-radius',g('radius','crisp'));
 }catch(e){}
 </script>
-<link rel="stylesheet" href="/assets/css/tokens.css?v=4">
-<link rel="stylesheet" href="/assets/css/shell.css?v=4">
-<link rel="stylesheet" href="/assets/css/studio.css?v=4">
+<link rel="stylesheet" href="./assets/css/tokens.css?v=5">
+<link rel="stylesheet" href="./assets/css/shell.css?v=5">
+<link rel="stylesheet" href="./assets/css/studio.css?v=5">
 <title>NullKit — Developer Instrument OS</title>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"NullKit","url":"https://nullkit.web.app/","description":"150 browser-based developer utilities inside a tactile, offline-first workspace.","applicationCategory":"DeveloperApplication","operatingSystem":"Any modern web browser","author":{"@type":"Person","name":"Nova Slayer"}}</script>
 </head>
@@ -107,22 +107,22 @@ try{
     <main class="views-wrap">
       <!-- 1. HOME / OVERVIEW VIEW -->
       <section class="app-view active nk-view-in" id="view-home" aria-label="Workspace overview">
-        <div class="view-header">
+        <div class="view-header nk-rise nk-stagger-1">
           <div>
-            <div class="view-eyebrow">NullKit OS · Local-First</div>
+            <div class="view-eyebrow">NullKit OS · Smart Index</div>
             <h1 class="view-title" id="homeGreeting">Developer Instrument Workspace</h1>
-            <p class="view-sub">Zero accounts, zero telemetry, instant client-side execution across 150 instruments.</p>
+            <p class="view-sub">Paste any data below to auto-detect and transform instantly, or explore the Periodic Matrix of 150 tools.</p>
           </div>
           <div class="actions">
-            <button class="btn primary" type="button" data-nk-view="tools">Explore 150 Tools →</button>
+            <button class="btn primary" type="button" id="openMatrixBtn">Periodic Matrix ⊞</button>
             <button class="btn" type="button" data-dp-open="palette">⌘K Spotlight</button>
           </div>
         </div>
 
-        <div class="home-stats">
+        <div class="home-stats nk-rise nk-stagger-2">
           <button class="stat-tile" type="button" data-nk-view="tools">
             <span class="stat-tile-lbl">Instruments</span>
-            <span class="stat-tile-val">150</span>
+            <span class="stat-tile-val" id="statTotal" data-count="150">150</span>
             <span class="stat-tile-sub">Across 9 disciplines</span>
           </button>
           <button class="stat-tile" type="button" data-nk-view="saved">
@@ -142,36 +142,28 @@ try{
           </button>
         </div>
 
-        <!-- Inline Live Scratchpad -->
-        <div class="scratchpad" aria-label="Live quick scratchpad">
-          <div class="sp-bar">
-            <div class="sp-tabs" id="spTabs" role="tablist">
-              <button class="sp-tab active" type="button" role="tab" aria-selected="true" data-sp="json">JSON</button>
-              <button class="sp-tab" type="button" role="tab" aria-selected="false" data-sp="b64">Base64</button>
-              <button class="sp-tab" type="button" role="tab" aria-selected="false" data-sp="uuid">UUID v4</button>
-              <button class="sp-tab" type="button" role="tab" aria-selected="false" data-sp="url">URL</button>
-              <button class="sp-tab" type="button" role="tab" aria-selected="false" data-sp="unix">Unix</button>
-            </div>
-            <div class="sp-actions">
-              <span class="sp-meta" id="spStatus">READY</span>
-              <button class="btn sm" type="button" id="spCopy">Copy</button>
-              <button class="btn sm primary" type="button" id="spFull" data-dp-tool="json">Full Tool ↗</button>
+        <!-- Smart Auto-Detecting Command Stage (paste ANYTHING -> instant actions!) -->
+        <div class="smart-stage nk-rise nk-stagger-3" id="smartStage" aria-label="Smart auto-detecting command stage">
+          <div class="ss-top">
+            <span class="ss-badge" id="ssBadge">● Smart Detect</span>
+            <span class="sp-meta" id="ssHint">Auto-recognizes JSON, JWT, URL, Unix, HEX, Base64 &amp; text</span>
+            <div class="ss-samples">
+              <button class="ss-sample" type="button" data-ss-sample="json">JSON</button>
+              <button class="ss-sample" type="button" data-ss-sample="jwt">JWT</button>
+              <button class="ss-sample" type="button" data-ss-sample="url">URL</button>
+              <button class="ss-sample" type="button" data-ss-sample="unix">Unix</button>
+              <button class="ss-sample" type="button" data-ss-sample="hex">HEX</button>
+              <button class="ss-sample" type="button" data-ss-sample="b64">Base64</button>
             </div>
           </div>
-          <div class="sp-grid">
-            <div class="sp-pane">
-              <div class="sp-pane-lbl"><span id="spInLbl">Input</span><span>LIVE</span></div>
-              <textarea class="sp-input" id="spInput" spellcheck="false" aria-label="Scratchpad input"></textarea>
-            </div>
-            <div class="sp-pane">
-              <div class="sp-pane-lbl"><span>Output</span><span>LOCAL</span></div>
-              <pre class="sp-out" id="spOut" aria-live="polite"></pre>
-            </div>
+          <div class="ss-input-wrap">
+            <textarea class="ss-input" id="ssInput" spellcheck="false" placeholder="Paste JSON, JWT token, URL, Unix timestamp, #HEX color, Base64, or any text here…"></textarea>
           </div>
+          <div class="ss-results" id="ssResults" aria-live="polite"></div>
         </div>
 
         <!-- Pinned / Quick Launch Shelf -->
-        <div class="home-block">
+        <div class="home-block nk-rise nk-stagger-4">
           <div class="block-head">
             <h3 id="shelfTitle">Quick Launch <span>starter picks</span></h3>
             <button class="block-link" type="button" data-nk-view="saved">View saved →</button>
@@ -180,7 +172,7 @@ try{
         </div>
 
         <!-- Asymmetric Category Bento Deck -->
-        <div class="home-block">
+        <div class="home-block nk-rise nk-stagger-5">
           <div class="block-head">
             <h3>Disciplines <span>9 categories</span></h3>
             <button class="block-link" type="button" data-nk-view="tools">Open catalog →</button>
@@ -238,7 +230,10 @@ try{
             </label>
             <div class="view-switch" id="viewSwitch" role="group" aria-label="Catalog layout">
               <span class="view-glider" id="viewGlider" aria-hidden="true"></span>
-              <button class="view-btn active" id="viewCards" data-layout="cards" type="button" aria-label="Card view" title="Cards">
+              <button class="view-btn active" id="viewMatrix" data-layout="matrix" type="button" aria-label="Periodic Matrix view" title="Periodic Matrix">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="4" height="4" rx=".5"/><rect x="10" y="3" width="4" height="4" rx=".5"/><rect x="17" y="3" width="4" height="4" rx=".5"/><rect x="3" y="10" width="4" height="4" rx=".5"/><rect x="10" y="10" width="4" height="4" rx=".5"/><rect x="17" y="10" width="4" height="4" rx=".5"/><rect x="3" y="17" width="4" height="4" rx=".5"/><rect x="10" y="17" width="4" height="4" rx=".5"/><rect x="17" y="17" width="4" height="4" rx=".5"/></svg>
+              </button>
+              <button class="view-btn" id="viewCards" data-layout="cards" type="button" aria-label="Card view" title="Cards">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
               </button>
               <button class="view-btn" id="viewCompact" data-layout="compact" type="button" aria-label="Compact view" title="Compact">
@@ -252,6 +247,7 @@ try{
         </div>
 
         <div class="grid" id="grid" role="region" aria-label="Available developer instruments"></div>
+        <div class="matrix-inspector" id="matrixInspector" aria-live="polite"></div>
       </section>
 
       <!-- 3. SAVED VIEW -->
@@ -447,8 +443,8 @@ try{
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/assets/js/tools-data.js?v=4"></script>
-<script src="/assets/js/tools-engine.js?v=4"></script>
-<script src="/assets/js/app.js?v=4"></script>
+<script src="./assets/js/tools-data.js?v=5"></script>
+<script src="./assets/js/tools-engine.js?v=5"></script>
+<script src="./assets/js/app.js?v=5"></script>
 </body>
 </html>
