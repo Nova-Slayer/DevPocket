@@ -736,10 +736,12 @@
   window.addEventListener('resize', () => syncRailGlider(true), { passive: true });
   window.addEventListener('storage', () => { updateStats(); if (currentView === 'home') renderHome(); });
 
-  // Service worker
+  // Service worker (force immediate update check so new deploys appear fast)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+        .then((reg) => { reg.update().catch(() => {}); })
+        .catch(() => {});
     });
   }
 })();

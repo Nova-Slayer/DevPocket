@@ -1,15 +1,15 @@
-const CACHE = 'nullkit-v3';
+const CACHE = 'nullkit-v4';
 const ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/assets/icons/favicon.svg',
-  '/assets/css/tokens.css',
-  '/assets/css/shell.css',
-  '/assets/css/studio.css',
-  '/assets/js/tools-data.js',
-  '/assets/js/tools-engine.js',
-  '/assets/js/app.js'
+  '/assets/css/tokens.css?v=4',
+  '/assets/css/shell.css?v=4',
+  '/assets/css/studio.css?v=4',
+  '/assets/js/tools-data.js?v=4',
+  '/assets/js/tools-engine.js?v=4',
+  '/assets/js/app.js?v=4'
 ];
 
 self.addEventListener('install', (event) => {
@@ -31,6 +31,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== location.origin) return;
 
+  // Network-first for HTML navigations so users ALWAYS see the latest UI immediately
+  const isNav = event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
+  if (isNav) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request).then((c) => c || caches.match('/index.html')))
+    );
+    return;
+  }
+
+  // Stale-while-revalidate for static assets (instant load + offline ready)
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const network = fetch(event.request)
