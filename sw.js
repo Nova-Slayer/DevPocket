@@ -1,12 +1,12 @@
-const CACHE = 'nullkit-v2';
+const CACHE = 'nullkit-v3';
 const ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/assets/icons/favicon.svg',
   '/assets/css/tokens.css',
-  '/assets/css/layout.css',
-  '/assets/css/components.css',
+  '/assets/css/shell.css',
+  '/assets/css/studio.css',
   '/assets/js/tools-data.js',
   '/assets/js/tools-engine.js',
   '/assets/js/app.js'

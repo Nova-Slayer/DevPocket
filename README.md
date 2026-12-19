@@ -1,45 +1,35 @@
 # NullKit
 
-**150 precision, offline-first developer instruments inside a monochrome smoked-glass workstation.**
+**A tactile, zero-lag developer instrument OS with 150 local-first utilities.**
 
 Built by **Nova Slayer (Chandan Kumar)**.
 
-- **Live Web App:** https://nullkit.web.app
+- **Live App:** https://nullkit.web.app
 - **Android APK:** [GitHub Releases](../../releases)
-
-## Architecture
-
-Clean modular multi-file structure with zero build step and zero runtime dependencies:
-
-```text
-NullKit/
-├── index.html                    # Semantic shell, workstation hero & dual-pane modal
-├── manifest.json                 # PWA web app manifest
-├── sw.js                         # Offline-first service worker
-├── firebase.json                 # Firebase Hosting config & cache headers
-├── assets/
-│   ├── css/
-│   │   ├── tokens.css            # Monochrome chrome palette, bevels & canvas textures
-│   │   ├── layout.css            # Floating nav, hero workbench, marquee & bento matrix
-│   │   └── components.css        # Instrument cards, ledger view, modal & command palette
-│   ├── js/
-│   │   ├── tools-data.js         # Complete 150-instrument catalog
-│   │   ├── tools-engine.js       # Client-side execution engine
-│   │   └── app.js                # Live mini-workbench, telemetry, overlays & SW register
-│   └── icons/
-│       └── favicon.svg           # Monochrome NK emblem
-├── LICENSE
-└── README.md
-```
 
 ## Highlights
 
-- **150 local-first tools** across 9 disciplines (`Web`, `Convert`, `Format`, `Text`, `Encode`, `Generate`, `Design`, `Security`, `Utility`)
-- **Live Interactive Hero Workbench** (`JSON`, `Base64`, `UUID v4`, `Text Stats`, `Unix Time`)
-- **Clickable Distribution Matrix**, **Grid ↔ Ledger List view**, **Dual-Pane Tool Modal** with sibling quick-switcher & wide mode
-- **Keyboard-first workflow**: `/` to search, `⌘K` / `Ctrl+K` for Command Palette, `Esc` to close
-- **Locked 60fps**: zero canvas particle loops, `backdrop-filter` strictly on floating chrome/overlays, `content-visibility: auto` on cards, GPU-only `transform`/`opacity` transitions
-- **Local privacy**: favorites, recent tools, custom collections, and copy history stay inside `localStorage`
+- **Multi-view app shell:** `Home`, `Tools` (all 150), `Saved`, `Sets` (Collections Studio), `Log` (Activity & Copy History), and `Prefs`
+- **Customizable workspace:** `Dark / Light / System` mode, 4 surface tones (`Obsidian`, `Steel`, `Espresso`, `Pure OLED`), 3 layout densities, 3 corner profiles — applied pre-paint with zero FOUC
+- **3 Catalog Views:** Sculpted Cards, Compact Grid, and Precision Table with gliding active indicators
+- **Full-height Instrument Studio Sheet** with category sibling quick-switcher, pin, add-to-set & wide mode
+- **Keyboard-first:** `/` to search, `⌘K` / `Ctrl+K` for Spotlight palette with arrow-key navigation, `Esc` to close
+- **Offline-first PWA:** modular HTML/CSS/JS cached via Service Worker (`nullkit-v3`)
+
+## Structure
+
+```text
+├── index.html
+├── manifest.json
+├── sw.js
+├── firebase.json
+├── assets/
+│   ├── css/ (tokens.css, shell.css, studio.css)
+│   ├── js/  (tools-data.js, tools-engine.js, app.js)
+│   └── icons/favicon.svg
+├── LICENSE
+└── README.md
+```
 
 ## License
 

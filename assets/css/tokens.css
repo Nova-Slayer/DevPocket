@@ -1,106 +1,205 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   NullKit — Obsidian Chrome Design Tokens & Architectural Canvas
-   Strict monochrome palette: deep carbon, brushed graphite, liquid silver.
-   Locked 60fps: static canvas textures + GPU-only composited transitions.
+   NullKit OS — Precision Design Token System
+   Customizable: data-mode (dark|light) · data-tone · data-density · data-radius
+   Zero lag: crisp tonal elevation, no mask-image, no heavy scroll blur.
    ═══════════════════════════════════════════════════════════════════════════ */
 :root{
-  color-scheme:dark;
-  --bg:#060607;
-  --bg-elev:#0c0c0f;
-  --surface:#101014;
-  --surface-2:#15151b;
-  --surface-3:#1c1c24;
-  --surface-4:#23232d;
-  --recess:#08080b;
-
-  /* Smoked glass strictly for sticky chrome, overlays, workbench */
-  --glass:rgba(12,12,16,.76);
-  --glass-strong:rgba(13,13,18,.92);
-
-  /* Silver-alabaster ink ramp */
-  --ink:#f7f7f9;
-  --ink-2:#d5d5de;
-  --ink-3:#a8a8b4;
-  --muted:#838391;
-  --dim:#595965;
-
-  /* Hairline & chrome specular bevels */
-  --line:rgba(255,255,255,.07);
-  --line-2:rgba(255,255,255,.12);
-  --line-3:rgba(255,255,255,.20);
-  --line-hi:rgba(255,255,255,.36);
-
-  --bevel:inset 0 1px 0 rgba(255,255,255,.09);
-  --bevel-hi:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.45);
-  --bevel-recess:inset 0 2px 6px rgba(0,0,0,.55),inset 0 1px 0 rgba(0,0,0,.4);
-
-  /* Strict monochrome contrast tokens */
-  --chrome:#f5f5f8;
-  --chrome-ink:#070709;
-  --chrome-soft:rgba(255,255,255,.07);
-  --chrome-soft-2:rgba(255,255,255,.12);
-  --chrome-grad:linear-gradient(135deg,#ffffff 0%,#d7d7df 52%,#ffffff 100%);
-
-  --r-2xl:26px;
-  --r-xl:20px;
-  --r-lg:14px;
-  --r-md:10px;
-  --r-sm:7px;
-
+  --font-sans:"Plus Jakarta Sans",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospace;
   --ease:cubic-bezier(.22,.68,.24,1);
-  --ease-fluid:cubic-bezier(.16,1,.3,1);
-  --spring:cubic-bezier(.22,1.08,.36,1);
-  --font-sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Inter","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --font-mono:ui-monospace,"SFMono-Regular","JetBrains Mono","IBM Plex Mono",Menlo,Monaco,Consolas,monospace;
-  --font-serif:ui-serif,"New York","Georgia","Times New Roman",Times,serif;
+  --fluid:cubic-bezier(.16,1,.3,1);
+
+  /* Default density: comfortable */
+  --pad-card:18px;
+  --pad-page:26px;
+  --gap-grid:12px;
+  --row-h:52px;
+
+  /* Default radius: crisp */
+  --r-xs:6px;
+  --r-sm:9px;
+  --r-md:13px;
+  --r-lg:17px;
+  --r-xl:22px;
+
+  /* Shell dimensions */
+  --rail-w:76px;
+  --topbar-h:58px;
+  --dock-h:64px;
 }
 
-body.light{
+/* Density presets */
+html[data-density="compact"]{--pad-card:13px;--pad-page:18px;--gap-grid:9px;--row-h:44px}
+html[data-density="roomy"]{--pad-card:22px;--pad-page:34px;--gap-grid:16px;--row-h:60px}
+
+/* Corner presets */
+html[data-radius="sharp"]{--r-xs:2px;--r-sm:4px;--r-md:6px;--r-lg:8px;--r-xl:10px}
+html[data-radius="soft"]{--r-xs:8px;--r-sm:12px;--r-md:17px;--r-lg:22px;--r-xl:28px}
+
+/* ── Dark Mode Base + Surface Tones ────────────────────────────────────── */
+html[data-mode="dark"],:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-rail:#0d0d10;
+  --surface:#121215;
+  --surface-2:#18181c;
+  --surface-3:#202026;
+  --recess:#0b0b0e;
+  --ink:#f4f4f6;
+  --ink-2:#d2d2d9;
+  --muted:#8b8b96;
+  --dim:#5e5e69;
+  --line:rgba(255,255,255,.075);
+  --line-2:rgba(255,255,255,.13);
+  --line-hi:rgba(255,255,255,.28);
+  --accent:#f4f4f6;
+  --accent-ink:#09090b;
+  --accent-soft:rgba(255,255,255,.07);
+  --accent-soft-2:rgba(255,255,255,.12);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.08);
+  --scrim:rgba(5,5,7,.72);
+  --shadow-sheet:0 24px 64px -18px rgba(0,0,0,.85);
+}
+
+html[data-mode="dark"][data-tone="steel"]{
+  --bg:#090c10;
+  --bg-rail:#0d1117;
+  --surface:#11161e;
+  --surface-2:#171e28;
+  --surface-3:#1f2835;
+  --recess:#0a0e14;
+  --ink:#eef2f7;
+  --ink-2:#c8d1de;
+  --muted:#8290a4;
+  --dim:#566275;
+  --line:rgba(196,214,240,.085);
+  --line-2:rgba(196,214,240,.14);
+  --line-hi:rgba(210,226,248,.30);
+  --accent:#e6edf7;
+  --accent-ink:#0a0f16;
+  --accent-soft:rgba(200,220,245,.075);
+  --accent-soft-2:rgba(200,220,245,.13);
+}
+
+html[data-mode="dark"][data-tone="espresso"]{
+  --bg:#0c0a09;
+  --bg-rail:#110f0d;
+  --surface:#171412;
+  --surface-2:#1e1a17;
+  --surface-3:#27221e;
+  --recess:#0f0d0b;
+  --ink:#f5f2ed;
+  --ink-2:#d6cfc5;
+  --muted:#968c80;
+  --dim:#696057;
+  --line:rgba(240,228,210,.08);
+  --line-2:rgba(240,228,210,.14);
+  --line-hi:rgba(245,235,220,.30);
+  --accent:#f2ebe0;
+  --accent-ink:#14100d;
+  --accent-soft:rgba(242,232,216,.075);
+  --accent-soft-2:rgba(242,232,216,.13);
+}
+
+html[data-mode="dark"][data-tone="oled"]{
+  --bg:#000000;
+  --bg-rail:#050505;
+  --surface:#0a0a0a;
+  --surface-2:#121212;
+  --surface-3:#1a1a1a;
+  --recess:#040404;
+  --ink:#ffffff;
+  --ink-2:#d4d4d4;
+  --muted:#8a8a8a;
+  --dim:#5c5c5c;
+  --line:rgba(255,255,255,.10);
+  --line-2:rgba(255,255,255,.17);
+  --line-hi:rgba(255,255,255,.38);
+  --accent:#ffffff;
+  --accent-ink:#000000;
+}
+
+/* ── Light Mode Base + Surface Tones ───────────────────────────────────── */
+html[data-mode="light"]{
   color-scheme:light;
-  --bg:#ededeb;
-  --bg-elev:#e4e4e0;
-  --surface:#f8f8f6;
-  --surface-2:#ffffff;
-  --surface-3:#f1f1ee;
-  --surface-4:#e8e8e3;
-  --recess:#e5e5e0;
+  --bg:#f2f2f0;
+  --bg-rail:#fbfbfa;
+  --surface:#ffffff;
+  --surface-2:#f6f6f4;
+  --surface-3:#ecece8;
+  --recess:#ebebe7;
+  --ink:#111114;
+  --ink-2:#2c2c34;
+  --muted:#5f5f6a;
+  --dim:#858591;
+  --line:rgba(17,17,20,.085);
+  --line-2:rgba(17,17,20,.14);
+  --line-hi:rgba(17,17,20,.30);
+  --accent:#111114;
+  --accent-ink:#ffffff;
+  --accent-soft:rgba(17,17,20,.055);
+  --accent-soft-2:rgba(17,17,20,.10);
+  --sheen:inset 0 1px 0 rgba(255,255,255,.95);
+  --scrim:rgba(15,15,20,.42);
+  --shadow-sheet:0 22px 58px -18px rgba(17,17,24,.24);
+}
 
-  --glass:rgba(248,248,246,.82);
-  --glass-strong:rgba(255,255,255,.94);
+html[data-mode="light"][data-tone="steel"]{
+  --bg:#eef1f5;
+  --bg-rail:#f8fafc;
+  --surface:#ffffff;
+  --surface-2:#f3f6fa;
+  --surface-3:#e6ecf3;
+  --recess:#e8edf3;
+  --ink:#0f1724;
+  --ink-2:#29364a;
+  --muted:#58677d;
+  --dim:#8190a4;
+  --accent:#0f1724;
+  --accent-ink:#f8fafc;
+}
 
-  --ink:#0e0e11;
-  --ink-2:#25252c;
-  --ink-3:#44444f;
-  --muted:#63636f;
-  --dim:#878794;
+html[data-mode="light"][data-tone="espresso"]{
+  --bg:#f2ede6;
+  --bg-rail:#faf7f3;
+  --surface:#fffdfa;
+  --surface-2:#f6f2ec;
+  --surface-3:#ebe4da;
+  --recess:#ece5db;
+  --ink:#1d1712;
+  --ink-2:#382e26;
+  --muted:#6d6156;
+  --dim:#918477;
+  --accent:#1d1712;
+  --accent-ink:#fffdfa;
+}
 
-  --line:rgba(14,14,17,.085);
-  --line-2:rgba(14,14,17,.14);
-  --line-3:rgba(14,14,17,.22);
-  --line-hi:rgba(14,14,17,.42);
-
-  --bevel:inset 0 1px 0 rgba(255,255,255,.9);
-  --bevel-hi:inset 0 1px 0 rgba(255,255,255,1),inset 0 -1px 0 rgba(14,14,17,.06);
-  --bevel-recess:inset 0 2px 5px rgba(14,14,17,.08);
-
-  --chrome:#0e0e11;
-  --chrome-ink:#f7f7f5;
-  --chrome-soft:rgba(14,14,17,.055);
-  --chrome-soft-2:rgba(14,14,17,.10);
-  --chrome-grad:linear-gradient(135deg,#0e0e11 0%,#30303a 55%,#0e0e11 100%);
+html[data-mode="light"][data-tone="oled"]{
+  --bg:#fafafa;
+  --bg-rail:#ffffff;
+  --surface:#ffffff;
+  --surface-2:#f4f4f5;
+  --surface-3:#e4e4e7;
+  --recess:#f0f0f2;
+  --ink:#000000;
+  --ink-2:#27272a;
+  --muted:#52525b;
+  --dim:#71717a;
+  --accent:#000000;
+  --accent-ink:#ffffff;
 }
 
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--bg)}
+html{
+  background:var(--bg);
+  -webkit-text-size-adjust:100%;
+  scroll-behavior:smooth;
+}
 body{
   margin:0;
   min-height:100vh;
   min-height:100dvh;
-  background-color:var(--bg);
-  background-image:
-    radial-gradient(ellipse 85% 440px at 50% 0%,rgba(255,255,255,.085),transparent 68%),
-    radial-gradient(rgba(255,255,255,.07) 0.75px,transparent 0.75px);
-  background-size:100% 100%,22px 22px;
+  background:var(--bg);
   color:var(--ink);
   font-family:var(--font-sans);
   font-size:14px;
@@ -109,14 +208,7 @@ body{
   text-rendering:optimizeLegibility;
   overflow-x:hidden;
 }
-body.light{
-  background-image:
-    radial-gradient(ellipse 85% 440px at 50% 0%,rgba(255,255,255,.95),transparent 68%),
-    radial-gradient(rgba(14,14,17,.085) 0.75px,transparent 0.75px);
-  background-size:100% 100%,22px 22px;
-}
 body.modal-open{overflow:hidden}
-
 a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
@@ -124,60 +216,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   outline:2px solid var(--ink);
   outline-offset:2px;
 }
-::selection{background:var(--chrome);color:var(--chrome-ink)}
-
+::selection{background:var(--accent);color:var(--accent-ink)}
 .skip-link{
-  position:fixed;top:-64px;left:16px;z-index:260;
+  position:fixed;top:-64px;left:16px;z-index:300;
   padding:9px 14px;border-radius:var(--r-sm);
-  background:var(--chrome);color:var(--chrome-ink);font-weight:700;
+  background:var(--accent);color:var(--accent-ink);font-weight:700;
 }
 .skip-link:focus{top:14px}
 
-/* Shared GPU keyframes */
-@keyframes dpSpinSlow{
-  from{transform:rotate(0deg)}
-  to{transform:rotate(360deg)}
-}
-@keyframes dpSpinRev{
-  from{transform:rotate(360deg)}
-  to{transform:rotate(0deg)}
-}
-@keyframes dpMarquee{
-  from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(-50%,0,0)}
-}
-@keyframes dpPulse{
-  0%,100%{opacity:1;transform:scale(1)}
-  50%{opacity:.45;transform:scale(.85)}
-}
-
-/* ── 60fps Compositor & Active-Scroll Pause Guards ─────────────────────── */
-body.is-scrolling .reticle-ring-a,
-body.is-scrolling .reticle-ring-b,
-body.is-scrolling .ticker-track,
-body.is-scrolling .live-dot,
-body.modal-open .reticle-ring-a,
-body.modal-open .reticle-ring-b,
-body.modal-open .ticker-track,
-body.modal-open .live-dot,
-body.tab-hidden .reticle-ring-a,
-body.tab-hidden .reticle-ring-b,
-body.tab-hidden .ticker-track,
-body.tab-hidden .live-dot,
-body.hero-off .reticle-ring-a,
-body.hero-off .reticle-ring-b,
-.ticker-wrap.is-off .ticker-track{
-  animation-play-state:paused;
-}
-
-/* Single-pass fluid enter animation used when switching grid / workbench / tool body */
-@keyframes nkSwapIn{
+/* Single-pass fluid animations (GPU transform + opacity only) */
+@keyframes nkViewIn{
   from{opacity:0;transform:translate3d(0,8px,0)}
   to{opacity:1;transform:translate3d(0,0,0)}
 }
 @keyframes nkFadeIn{
-  from{opacity:0;transform:translate3d(0,5px,0)}
+  from{opacity:0;transform:translate3d(0,4px,0)}
   to{opacity:1;transform:translate3d(0,0,0)}
 }
-.nk-swap{animation:nkSwapIn .26s var(--ease-fluid) both}
-.nk-fade{animation:nkFadeIn .22s var(--ease-fluid) both}
+.nk-view-in{animation:nkViewIn .26s var(--fluid) both}
+.nk-fade-in{animation:nkFadeIn .2s var(--fluid) both}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;
+    transition-duration:.01ms!important;
+    scroll-behavior:auto!important;
+  }
+}

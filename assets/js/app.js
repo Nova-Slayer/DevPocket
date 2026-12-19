@@ -1,11 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   NullKit — Workstation UI Controller
-   Live hero mini-workbench, telemetry matrix, dual-pane modal rail,
-   view switcher, command palette, collections, copy history & PWA worker.
+   NullKit OS — Application Controller
+   Multi-view SPA router, preferences engine (mode/tone/density/radius),
+   inline scratchpad, 3 catalog layouts, Collections Studio, Activity Log,
+   arrow-key Spotlight palette & offline-first Service Worker.
    ═══════════════════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeRead = window.__dpSafeRead || ((k, d) => { try { const r = localStorage.getItem(k); return r === null ? d : JSON.parse(r); } catch (_) { return d; } });
   const safeWrite = window.__dpSafeWrite || ((k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } });
@@ -28,132 +30,31 @@
     ta.remove();
   };
 
-  // ── Live UTC Clock (pauses cleanly when tab hidden) ─────────────────────
-  const clockEl = $('#liveClockText');
-  let clockTimer = 0;
-  const tickClock = () => {
-    if (!clockEl) return;
-    const d = new Date();
-    const hh = String(d.getUTCHours()).padStart(2, '0');
-    const mm = String(d.getUTCMinutes()).padStart(2, '0');
-    const ss = String(d.getUTCSeconds()).padStart(2, '0');
-    clockEl.textContent = `${hh}:${mm}:${ss} UTC`;
+  // ── Shared Data Stores (backward-compatible with existing devpocket-* keys) ──
+  const getFavIds = () => {
+    const arr = safeRead('devpocket-favs', []);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : [];
   };
-  const startClock = () => {
-    if (clockTimer) clearInterval(clockTimer);
-    tickClock();
-    clockTimer = setInterval(tickClock, 1000);
+  const getRecentIds = () => {
+    const arr = safeRead('devpocket-recent', []);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : [];
   };
-  document.addEventListener('visibilitychange', () => {
-    document.body.classList.toggle('tab-hidden', document.hidden);
-    if (document.hidden) { clearInterval(clockTimer); clockTimer = 0; }
-    else startClock();
-  });
-  startClock();
+  let collections = safeRead('dp-custom-collections', {});
+  if (!collections || typeof collections !== 'object' || Array.isArray(collections)) collections = {};
+  let copyHistory = safeRead('dp-copy-history', []);
+  if (!Array.isArray(copyHistory)) copyHistory = [];
 
-  // ── Saved badge count in floating navbar ────────────────────────────────
-  const updateFavBadge = () => {
-    const el = $('#navFavCount');
-    if (el && window.__dpGetFavCount) el.textContent = String(window.__dpGetFavCount());
-  };
-  window.__dpUpdateFavBadge = updateFavBadge;
-  updateFavBadge();
-
-  // ── Hero Live Interactive Mini-Workbench ────────────────────────────────
-  const wbInput = $('#wbInput'), wbOut = $('#wbOut'), wbStatus = $('#wbStatus');
-  const wbExpand = $('#wbExpand'), wbRun = $('#wbRun'), wbCopy = $('#wbCopy');
-  let wbMode = 'json';
-  const wbPresets = {
-    json: {
-      tool: 'json',
-      label: 'JSON Payload',
-      action: 'Format',
-      sample: '{"studio":"NullKit","tools":150,"local":true,"stack":["HTML","CSS","JS"]}'
-    },
-    b64: {
-      tool: 'base64',
-      label: 'UTF-8 Text',
-      action: 'Encode',
-      sample: 'NullKit — 150 precision local utilities.'
-    },
-    uuid: {
-      tool: 'uuid',
-      label: 'Count (1–10)',
-      action: 'Generate',
-      sample: '4'
-    },
-    stats: {
-      tool: 'text',
-      label: 'Text Sample',
-      action: 'Analyze',
-      sample: 'Crafted for focus.\nZero tracking. Zero latency.\n150 instruments ready.'
-    },
-    unix: {
-      tool: 'timestamp',
-      label: 'Unix ms / sec',
-      action: 'Convert',
-      sample: String(Date.now())
-    }
-  };
-
-  const makeUuid = () => {
-    if (crypto?.randomUUID) return crypto.randomUUID();
-    const b = crypto.getRandomValues(new Uint8Array(16));
-    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
-    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-  };
-
-  const runWorkbench = () => {
-    if (!wbInput || !wbOut) return;
-    const v = wbInput.value;
-    try {
-      if (wbMode === 'json') {
-        const parsed = JSON.parse(v);
-        wbOut.textContent = JSON.stringify(parsed, null, 2);
-        if (wbStatus) wbStatus.textContent = 'VALID JSON';
-      } else if (wbMode === 'b64') {
-        const bytes = new TextEncoder().encode(v);
-        let bin = '';
-        bytes.forEach((b) => { bin += String.fromCharCode(b); });
-        wbOut.textContent = btoa(bin);
-        if (wbStatus) wbStatus.textContent = `${wbOut.textContent.length} CHARS`;
-      } else if (wbMode === 'uuid') {
-        const n = Math.max(1, Math.min(10, parseInt(v, 10) || 4));
-        wbOut.textContent = Array.from({ length: n }, makeUuid).join('\n');
-        if (wbStatus) wbStatus.textContent = `RFC 4122 × ${n}`;
-      } else if (wbMode === 'stats') {
-        const words = v.trim() ? v.trim().split(/\s+/).length : 0;
-        const lines = v ? v.split(/\r?\n/).length : 0;
-        const bytes = new TextEncoder().encode(v).length;
-        wbOut.textContent = `Words      : ${words}\nCharacters : ${v.length}\nLines      : ${lines}\nUTF-8 Bytes: ${bytes}`;
-        if (wbStatus) wbStatus.textContent = `${words} WORDS`;
-      } else if (wbMode === 'unix') {
-        const raw = v.trim() || String(Date.now());
-        const num = Number(raw);
-        if (!Number.isFinite(num)) throw new Error('Invalid numeric timestamp');
-        const ms = raw.replace(/\D/g, '').length <= 10 ? num * 1000 : num;
-        const d = new Date(ms);
-        if (Number.isNaN(d.getTime())) throw new Error('Date out of range');
-        wbOut.textContent = `ISO   : ${d.toISOString()}\nUTC   : ${d.toUTCString()}\nLocal : ${d.toLocaleString()}\nUnix s: ${Math.floor(ms / 1000)}`;
-        if (wbStatus) wbStatus.textContent = 'SYNCED';
-      }
-    } catch (e) {
-      wbOut.textContent = `Error: ${e.message}`;
-      if (wbStatus) wbStatus.textContent = 'CHECK INPUT';
-    }
-  };
-
-  const triggerSwap = (el, cls = 'nk-swap') => {
+  // ── Fluid single-pass enter helper ──────────────────────────────────────
+  const triggerAnim = (el, cls = 'nk-view-in') => {
     if (!el) return;
     el.classList.remove(cls);
     void el.offsetWidth;
     el.classList.add(cls);
   };
-  window.__nkTriggerSwap = triggerSwap;
+  window.__nkTriggerSwap = (el, _old) => triggerAnim(el, 'nk-fade-in');
 
-  // ── Sliding Fluid Glider Factory (GPU transform + width only) ───────────
-  const mountGlider = (container, btnSel, gliderCls) => {
+  // ── Sliding Glider Factory ──────────────────────────────────────────────
+  const mountHorizontalGlider = (container, btnSel, gliderCls) => {
     if (!container) return () => {};
     let glider = container.querySelector('.' + gliderCls);
     if (!glider) {
@@ -173,120 +74,382 @@
     };
     requestAnimationFrame(() => move(true));
     window.addEventListener('resize', () => move(true), { passive: true });
-    return () => requestAnimationFrame(() => move(false));
+    return (instant = false) => requestAnimationFrame(() => move(instant));
   };
 
-  const syncWbGlider = mountGlider(document.querySelector('.wb-tabs'), '.wb-tab', 'wb-glider');
-  const syncCatGlider = mountGlider(document.querySelector('#categories'), '.category-tile', 'cat-glider');
+  const syncCatGlider = mountHorizontalGlider($('#categories'), '.category-tile', 'cat-glider');
+  const syncSpGlider = mountHorizontalGlider($('#spTabs'), '.sp-tab', 'sp-glider');
   window.__nkSyncCatGlider = syncCatGlider;
 
-  const selectWbMode = (mode) => {
-    const p = wbPresets[mode]; if (!p) return;
-    wbMode = mode;
-    document.querySelectorAll('.wb-tab').forEach((b) => {
-      const a = b.dataset.wb === mode;
+  const railGlider = $('#railGlider');
+  const syncRailGlider = (instant = false) => {
+    if (!railGlider) return;
+    const active = document.querySelector('#railNav .rail-btn.active');
+    if (!active) { railGlider.style.opacity = '0'; return; }
+    railGlider.style.opacity = '1';
+    if (instant) railGlider.style.transition = 'none';
+    const y = active.offsetTop + Math.round((active.offsetHeight - 28) / 2);
+    railGlider.style.transform = `translate3d(-8px,${y}px,0)`;
+    if (instant) { void railGlider.offsetWidth; railGlider.style.transition = ''; }
+  };
+
+  // ── Preferences Engine (Mode / Tone / Density / Radius) ─────────────────
+  const sunSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const moonSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+  const getPref = (k, f) => { try { return localStorage.getItem('nk_' + k) || f; } catch (_) { return f; } };
+  const setPref = (k, v) => { try { localStorage.setItem('nk_' + k, v); } catch (_) {} };
+  const sysDark = () => matchMedia('(prefers-color-scheme:dark)').matches;
+
+  const applyPrefs = () => {
+    const modePref = getPref('mode', localStorage.getItem('devpocket-light') === 'true' ? 'light' : 'dark');
+    const resolved = modePref === 'system' ? (sysDark() ? 'dark' : 'light') : modePref;
+    const tone = getPref('tone', 'obsidian');
+    const density = getPref('density', 'comfortable');
+    const radius = getPref('radius', 'crisp');
+    const root = document.documentElement;
+    root.setAttribute('data-mode', resolved);
+    root.setAttribute('data-tone', tone);
+    root.setAttribute('data-density', density);
+    root.setAttribute('data-radius', radius);
+    document.body.classList.toggle('light', resolved === 'light');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', resolved === 'light' ? '#f2f2f0' : (tone === 'oled' ? '#000000' : '#09090b'));
+    const tt = $('#themeToggle');
+    if (tt) {
+      tt.innerHTML = resolved === 'light' ? moonSvg : sunSvg;
+      tt.setAttribute('aria-label', resolved === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+    }
+    $$('[data-pref-mode]').forEach((b) => b.classList.toggle('active', b.dataset.prefMode === modePref));
+    $$('[data-pref-tone]').forEach((b) => b.classList.toggle('active', b.dataset.prefTone === tone));
+    $$('[data-pref-density]').forEach((b) => b.classList.toggle('active', b.dataset.prefDensity === density));
+    $$('[data-pref-radius]').forEach((b) => b.classList.toggle('active', b.dataset.prefRadius === radius));
+  };
+  applyPrefs();
+  matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change', () => {
+    if (getPref('mode', 'dark') === 'system') applyPrefs();
+  });
+
+  // Override topbar theme toggle cleanly via unified prefs
+  window.__nkToggleTheme = () => {
+    const cur = document.documentElement.getAttribute('data-mode') || 'dark';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    setPref('mode', next);
+    safeWrite('devpocket-light', next === 'light');
+    applyPrefs();
+  };
+
+  $$('[data-pref-mode]').forEach((b) => b.addEventListener('click', () => {
+    const m = b.dataset.prefMode;
+    setPref('mode', m);
+    if (m !== 'system') safeWrite('devpocket-light', m === 'light');
+    applyPrefs();
+    toast(`Theme: ${m}`);
+  }));
+  $$('[data-pref-tone]').forEach((b) => b.addEventListener('click', () => {
+    setPref('tone', b.dataset.prefTone); applyPrefs();
+    toast(`Tone: ${b.dataset.prefTone}`);
+  }));
+  $$('[data-pref-density]').forEach((b) => b.addEventListener('click', () => {
+    setPref('density', b.dataset.prefDensity); applyPrefs();
+    toast(`Density: ${b.dataset.prefDensity}`);
+  }));
+  $$('[data-pref-radius]').forEach((b) => b.addEventListener('click', () => {
+    setPref('radius', b.dataset.prefRadius); applyPrefs();
+    toast(`Corners: ${b.dataset.prefRadius}`);
+  }));
+
+  // ── Multi-View SPA Router ───────────────────────────────────────────────
+  const viewNames = {
+    home: 'Home',
+    tools: 'Tools',
+    saved: 'Saved',
+    sets: 'Collections',
+    log: 'Activity Log',
+    prefs: 'Settings'
+  };
+  let currentView = 'home';
+
+  const switchView = (name, skipScroll = false) => {
+    if (!viewNames[name]) name = 'home';
+    currentView = name;
+    $$('.app-view').forEach((v) => v.classList.remove('active'));
+    const target = $('#view-' + name);
+    if (target) {
+      target.classList.add('active');
+      triggerAnim(target, 'nk-view-in');
+    }
+    $$('[data-nk-view]').forEach((b) => {
+      const a = b.dataset.nkView === name;
+      b.classList.toggle('active', a);
+      if (a) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    const crumb = $('#topCrumb');
+    if (crumb) crumb.textContent = viewNames[name];
+    syncRailGlider();
+    if (name === 'home') renderHome();
+    if (name === 'tools') syncCatGlider(true);
+    if (name === 'saved') renderSavedView();
+    if (name === 'sets') renderSetsView();
+    if (name === 'log') renderLogView();
+    if (!skipScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+  window.__nkSwitchView = switchView;
+
+  // ── Greeting & Live Stats ───────────────────────────────────────────────
+  const updateStats = () => {
+    const favCount = getFavIds().length;
+    const setCount = Object.keys(collections).length;
+    const logCount = copyHistory.length;
+    if ($('#statSaved')) $('#statSaved').textContent = String(favCount);
+    if ($('#statSets')) $('#statSets').textContent = String(setCount);
+    if ($('#statLogs')) $('#statLogs').textContent = String(logCount);
+    const badge = $('#railSavedBadge');
+    if (badge) badge.textContent = favCount > 0 ? String(favCount) : '';
+  };
+  window.__dpUpdateFavBadge = updateStats;
+
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  if ($('#homeGreeting')) $('#homeGreeting').textContent = `${greet} · NullKit Workspace`;
+
+  // ── Inline Live Scratchpad (Home) ───────────────────────────────────────
+  const spInput = $('#spInput'), spOut = $('#spOut'), spStatus = $('#spStatus');
+  const spFull = $('#spFull'), spCopy = $('#spCopy');
+  let spMode = 'json';
+  const spPresets = {
+    json: { tool: 'json', lbl: 'JSON Payload', sample: '{"workspace":"NullKit","tools":150,"offline":true}' },
+    b64: { tool: 'base64', lbl: 'UTF-8 Text', sample: 'NullKit — tactile local developer OS.' },
+    uuid: { tool: 'uuid', lbl: 'Count (1–10)', sample: '3' },
+    url: { tool: 'url', lbl: 'URL / Query', sample: 'https://nullkit.web.app/?q=json formatter&mode=fast' },
+    unix: { tool: 'timestamp', lbl: 'Unix ms / sec', sample: '' }
+  };
+  const makeUuid = () => {
+    if (crypto?.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    const hx = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${hx.slice(0, 8)}-${hx.slice(8, 12)}-${hx.slice(12, 16)}-${hx.slice(16, 20)}-${hx.slice(20)}`;
+  };
+  const runSp = () => {
+    if (!spInput || !spOut) return;
+    const v = spInput.value;
+    try {
+      if (spMode === 'json') {
+        spOut.textContent = JSON.stringify(JSON.parse(v), null, 2);
+        if (spStatus) spStatus.textContent = 'VALID';
+      } else if (spMode === 'b64') {
+        const bytes = new TextEncoder().encode(v);
+        let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        spOut.textContent = btoa(bin);
+        if (spStatus) spStatus.textContent = `${spOut.textContent.length}B`;
+      } else if (spMode === 'uuid') {
+        const n = Math.max(1, Math.min(10, parseInt(v, 10) || 3));
+        spOut.textContent = Array.from({ length: n }, makeUuid).join('\n');
+        if (spStatus) spStatus.textContent = `×${n}`;
+      } else if (spMode === 'url') {
+        spOut.textContent = encodeURIComponent(v);
+        if (spStatus) spStatus.textContent = 'ENCODED';
+      } else if (spMode === 'unix') {
+        const raw = v.trim() || String(Date.now());
+        const num = Number(raw);
+        if (!Number.isFinite(num)) throw new Error('Invalid timestamp');
+        const ms = raw.replace(/\D/g, '').length <= 10 ? num * 1000 : num;
+        const d = new Date(ms);
+        if (Number.isNaN(d.getTime())) throw new Error('Out of range');
+        spOut.textContent = `ISO  : ${d.toISOString()}\nUTC  : ${d.toUTCString()}\nUnix : ${Math.floor(ms / 1000)}`;
+        if (spStatus) spStatus.textContent = 'SYNCED';
+      }
+    } catch (e) {
+      spOut.textContent = 'Error: ' + e.message;
+      if (spStatus) spStatus.textContent = 'ERR';
+    }
+  };
+  const selectSp = (mode) => {
+    const p = spPresets[mode]; if (!p) return;
+    spMode = mode;
+    $$('.sp-tab').forEach((b) => {
+      const a = b.dataset.sp === mode;
       b.classList.toggle('active', a);
       b.setAttribute('aria-selected', String(a));
     });
-    syncWbGlider();
-    if ($('#wbInputLabel')) $('#wbInputLabel').textContent = p.label;
-    if (wbRun) wbRun.textContent = p.action;
-    if (wbInput) wbInput.value = mode === 'unix' ? String(Date.now()) : p.sample;
-    if (wbExpand) wbExpand.dataset.dpTool = p.tool;
-    runWorkbench();
-    triggerSwap(document.querySelector('.wb-body'), 'nk-fade');
+    syncSpGlider();
+    if ($('#spInLbl')) $('#spInLbl').textContent = p.lbl;
+    if (spInput) spInput.value = mode === 'unix' ? String(Date.now()) : p.sample;
+    if (spFull) spFull.dataset.dpTool = p.tool;
+    runSp();
+    triggerAnim(document.querySelector('.sp-grid'), 'nk-fade-in');
+  };
+  $$('.sp-tab').forEach((b) => b.addEventListener('click', () => selectSp(b.dataset.sp)));
+  spInput?.addEventListener('input', runSp);
+  spCopy?.addEventListener('click', () => { if (spOut?.textContent) copyText(spOut.textContent); });
+  selectSp('json');
+
+  // ── Category metadata for Home Bento ────────────────────────────────────
+  const catMeta = [
+    { id: 'Web', icon: '⌘', desc: 'HTML, CSS, headers, SEO, snippets, fetch & DevOps starters.', span: true },
+    { id: 'Format', icon: '{}', desc: 'Prettify, validate and minify JSON, SQL, XML, YAML & more.' },
+    { id: 'Convert', icon: '⇄', desc: 'CSV, JSON, YAML, number bases, units, dates & SemVer.' },
+    { id: 'Text', icon: 'Aa', desc: 'Case, slug, diff, dedupe, stats, markdown & cleanup.' },
+    { id: 'Encode', icon: '◧', desc: 'Base64, Base32, URL, HTML entities, hex & binary.' },
+    { id: 'Generate', icon: '✧', desc: 'UUID v4, passwords, lorem, commits, SVG & random data.' },
+    { id: 'Design', icon: '◉', desc: 'Colors, contrast, gradients, clamps, shadows & aspect ratios.' },
+    { id: 'Security', icon: '⌑', desc: 'JWT decode, SHA hashes, bcrypt cost, IP & CIDR helpers.' },
+    { id: 'Utility', icon: '◷', desc: 'Everyday timers and quick calculators.' }
+  ];
+
+  // ── Render HOME View ────────────────────────────────────────────────────
+  const renderHome = () => {
+    const all = catalog();
+    updateStats();
+
+    // Shelf (saved or starter picks)
+    const favIds = getFavIds();
+    const starter = ['json', 'jwt', 'uuid', 'base64', 'regex', 'password'];
+    const shelfIds = favIds.length ? favIds.slice(0, 6) : starter;
+    const shelfTools = shelfIds.map((id) => all.find((t) => t.id === id)).filter(Boolean);
+    const st = $('#shelfTitle');
+    if (st) st.innerHTML = favIds.length ? `Pinned Shelf <span>${favIds.length} saved</span>` : `Quick Launch <span>starter picks</span>`;
+    const shelfEl = $('#homeShelf');
+    if (shelfEl) {
+      shelfEl.innerHTML = shelfTools.map((t) =>
+        `<button class="shelf-card" type="button" data-dp-tool="${esc(t.id)}">` +
+        `<span class="shelf-icon" aria-hidden="true">${esc(t.icon)}</span>` +
+        `<span class="shelf-copy"><strong>${esc(t.name)}</strong><span>${esc(t.cat)} · ${esc(t.tag)}</span></span>` +
+        `</button>`
+      ).join('');
+    }
+
+    // Category Bento Deck
+    const catsEl = $('#homeCats');
+    if (catsEl) {
+      catsEl.innerHTML = catMeta.map((c) => {
+        const items = all.filter((t) => t.cat === c.id);
+        const sampleTags = [...new Set(items.map((t) => t.tag))].slice(0, 4);
+        return `<button class="bcat-card ${c.span ? 'span-2' : ''}" type="button" data-home-cat="${esc(c.id)}">
+          <div class="bcat-top"><span class="bcat-ico" aria-hidden="true">${esc(c.icon)}</span><span class="bcat-count">${items.length}</span></div>
+          <strong>${esc(c.id)}</strong>
+          <p>${esc(c.desc)}</p>
+          <div class="bcat-tags">${sampleTags.map((tg) => `<span>${esc(tg)}</span>`).join('')}</div>
+        </button>`;
+      }).join('');
+    }
+
+    // Recent Activity
+    const recEl = $('#homeRecent');
+    if (recEl) {
+      const recTools = getRecentIds().slice(0, 5).map((id) => all.find((t) => t.id === id)).filter(Boolean);
+      recEl.innerHTML = recTools.length ? recTools.map((t) =>
+        `<button class="mini-row" type="button" data-dp-tool="${esc(t.id)}">` +
+        `<span class="mr-ico" aria-hidden="true">${esc(t.icon)}</span>` +
+        `<span class="mr-name">${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`
+      ).join('') : '<span class="dp-empty">Open any tool to track recent activity here.</span>';
+    }
+
+    // Collections summary
+    const setsEl = $('#homeSets');
+    if (setsEl) {
+      const entries = Object.entries(collections).slice(0, 5);
+      setsEl.innerHTML = entries.length ? entries.map(([name, ids]) =>
+        `<button class="mini-row" type="button" data-open-set="${encodeURIComponent(name)}">` +
+        `<span class="mr-ico" aria-hidden="true">▤</span>` +
+        `<span class="mr-name">${esc(name)}</span><small>${Array.isArray(ids) ? ids.length : 0} tools</small></button>`
+      ).join('') : '<span class="dp-empty">No collections yet. Create focused stacks in Sets.</span>';
+    }
+  };
+  window.__dpRenderDesk = () => { if (currentView === 'home') renderHome(); updateStats(); };
+  window.__dpRenderHeroSpotlight = () => { if (currentView === 'home') renderHome(); };
+
+  // ── Shared Tool Card Renderer (for Saved View) ──────────────────────────
+  const cardMarkup = (t, isFav, idx) =>
+    `<article class="toolcard" data-cat="${esc(t.cat)}">` +
+    `<button class="tool-open" type="button" data-dp-tool="${esc(t.id)}">` +
+    `<div class="card-top"><div class="icon-socket"><span class="toolicon" aria-hidden="true">${esc(t.icon)}</span></div>` +
+    `<span class="card-code">${esc(t.cat.slice(0, 3).toUpperCase())}-${String(idx + 1).padStart(3, '0')}</span></div>` +
+    `<div class="card-body"><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div>` +
+    `<div class="card-rail"><span class="rail-cat">${esc(t.cat)}</span><span class="rail-dot"></span><span>${esc(t.tag)}</span><span class="rail-open">RUN <em>↗</em></span></div>` +
+    `</button>` +
+    `<div class="card-actions">` +
+    `<button class="card-act" type="button" data-dp-add="${esc(t.id)}" title="Add to collection">+</button>` +
+    `<button class="fav ${isFav ? 'on' : ''}" type="button" data-nk-fav="${esc(t.id)}" title="${isFav ? 'Unpin' : 'Pin'}">${isFav ? '★' : '☆'}</button>` +
+    `</div></article>`;
+
+  const renderSavedView = () => {
+    const box = $('#savedGrid'); if (!box) return;
+    const all = catalog();
+    const favIds = getFavIds();
+    const items = favIds.map((id) => all.find((t) => t.id === id)).filter(Boolean);
+    box.innerHTML = items.length ? items.map((t) => cardMarkup(t, true, all.indexOf(t))).join('') :
+      `<div class="empty"><strong>No saved instruments yet</strong><p>Click the ☆ star on any tool to keep it pinned here.</p><button class="btn primary" type="button" data-nk-view="tools">Browse 150 Tools</button></div>`;
   };
 
-  document.querySelectorAll('.wb-tab').forEach((b) => b.addEventListener('click', () => selectWbMode(b.dataset.wb)));
-  wbInput?.addEventListener('input', runWorkbench);
-  wbRun?.addEventListener('click', runWorkbench);
-  wbCopy?.addEventListener('click', () => { if (wbOut?.textContent) copyText(wbOut.textContent); });
-  selectWbMode('json');
+  // ── Collections Studio View ─────────────────────────────────────────────
+  const renderSetsView = () => {
+    const box = $('#setsGrid'); if (!box) return;
+    const all = catalog();
+    const entries = Object.entries(collections);
+    box.innerHTML = entries.length ? entries.map(([name, ids]) => {
+      const items = (Array.isArray(ids) ? ids : []).map((id) => all.find((t) => t.id === id)).filter(Boolean);
+      return `<div class="studio-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h3>${esc(name)}</h3>
+          <span class="bcat-count">${items.length}</span>
+        </div>
+        <div class="col-item-chips">${items.map((t) => `<button class="col-chip" type="button" data-dp-tool="${esc(t.id)}">${esc(t.name)}</button>`).join('') || '<span class="dp-empty">Empty set</span>'}</div>
+        <div class="actions" style="margin-top:auto">
+          <button class="btn sm" type="button" data-edit-set="${encodeURIComponent(name)}">Edit</button>
+          <button class="btn sm" type="button" data-del-set="${encodeURIComponent(name)}">Delete</button>
+        </div>
+      </div>`;
+    }).join('') : `<div class="empty" style="grid-column:1/-1"><strong>No collections created</strong><p>Group tools for API testing, formatting, or frontend audits into one-click sets.</p><button class="btn primary" type="button" id="emptyNewSetBtn">+ Create First Collection</button></div>`;
+    $('#emptyNewSetBtn')?.addEventListener('click', () => openSetModal());
+  };
 
-  // ── Grid / List View Switcher (with fluid sliding glider + grid swap) ───
-  const gridEl = $('#grid'), vGrid = $('#viewGrid'), vList = $('#viewList');
-  const viewSwitchEl = document.querySelector('.view-switch');
-  let viewGlider = null;
-  if (viewSwitchEl) {
-    viewGlider = document.createElement('span');
-    viewGlider.className = 'view-glider';
-    viewGlider.setAttribute('aria-hidden', 'true');
-    viewSwitchEl.prepend(viewGlider);
-    viewSwitchEl.classList.add('has-glider');
-  }
-  const setView = (mode, animate = true) => {
-    const isList = mode === 'list';
-    gridEl?.classList.toggle('list-view', isList);
-    vGrid?.classList.toggle('active', !isList);
-    vGrid?.setAttribute('aria-pressed', String(!isList));
-    vList?.classList.toggle('active', isList);
-    vList?.setAttribute('aria-pressed', String(isList));
-    if (viewGlider) {
-      viewGlider.style.transform = `translate3d(${isList ? 30 : 0}px,0,0)`;
+  // ── Activity & Copy Log View ────────────────────────────────────────────
+  const renderLogView = () => {
+    const all = catalog();
+    const recBox = $('#logRecentList');
+    if (recBox) {
+      const rec = getRecentIds().map((id) => all.find((t) => t.id === id)).filter(Boolean);
+      recBox.innerHTML = rec.length ? rec.map((t) =>
+        `<button class="mini-row" type="button" data-dp-tool="${esc(t.id)}">` +
+        `<span class="mr-ico" aria-hidden="true">${esc(t.icon)}</span>` +
+        `<span class="mr-name">${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`
+      ).join('') : '<span class="dp-empty">No recently opened tools yet.</span>';
     }
-    if (animate) triggerSwap(gridEl, 'nk-swap');
+    const copyBox = $('#logCopyList');
+    if (copyBox) {
+      const q = ($('#logFilterInput')?.value || '').trim().toLowerCase();
+      const filtered = copyHistory.filter((x) => !q || x.text.toLowerCase().includes(q));
+      copyBox.innerHTML = filtered.length ? filtered.map((x) =>
+        `<div class="dp-item-row"><code title="${esc(x.text)}">${esc(x.text)}</code><button class="btn sm" type="button" data-copy-raw="${esc(encodeURIComponent(x.text))}">Copy</button></div>`
+      ).join('') : '<span class="dp-empty">Copied tool outputs will appear here locally.</span>';
+    }
+  };
+  $('#logFilterInput')?.addEventListener('input', renderLogView);
+  $('#clearCopyLogBtn')?.addEventListener('click', () => {
+    copyHistory = []; safeWrite('dp-copy-history', copyHistory);
+    renderLogView(); updateStats(); toast('Copy log cleared');
+  });
+
+  // ── 3-Way Catalog Layout Switcher (Cards / Compact / Table) ─────────────
+  const gridEl = $('#grid'), viewGlider = $('#viewGlider');
+  const layoutOrder = ['cards', 'compact', 'list'];
+  const setLayout = (mode, animate = true) => {
+    if (!layoutOrder.includes(mode)) mode = 'cards';
+    gridEl?.classList.toggle('compact-view', mode === 'compact');
+    gridEl?.classList.toggle('list-view', mode === 'list');
+    $$('[data-layout]').forEach((b) => b.classList.toggle('active', b.dataset.layout === mode));
+    const idx = layoutOrder.indexOf(mode);
+    if (viewGlider) viewGlider.style.transform = `translate3d(${idx * 30}px,0,0)`;
+    if (animate) triggerAnim(gridEl, 'nk-fade-in');
     safeWrite('devpocket-view', mode);
   };
-  setView(safeRead('devpocket-view', 'grid') === 'list' ? 'list' : 'grid', false);
-  vGrid?.addEventListener('click', () => setView('grid', true));
-  vList?.addEventListener('click', () => setView('list', true));
+  setLayout(safeRead('devpocket-view', 'cards'), false);
+  $$('[data-layout]').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout, true)));
 
-  // ── Clickable Category Telemetry Bar Matrix ─────────────────────────────
-  const buildCatMatrix = () => {
-    const box = $('#catBars'); if (!box) return;
-    const all = catalog(); if (!all.length) return;
-    const counts = {};
-    all.forEach((t) => { counts[t.cat] = (counts[t.cat] || 0) + 1; });
-    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    const max = sorted[0]?.[1] || 1;
-    box.innerHTML = sorted.map(([cat, n], i) => {
-      const pct = Math.max(10, Math.round((n / max) * 100));
-      const alpha = Math.max(0.32, 0.96 - i * 0.08).toFixed(2);
-      return `<button class="cbar-btn" type="button" data-matrix-cat="${esc(cat)}" title="Filter ${esc(cat)} (${n})">
-        <span class="cbar-meta"><span>${esc(cat)}</span><span>${n}</span></span>
-        <span class="cbar-track"><i class="cbar-fill" style="width:${pct}%;opacity:${alpha}"></i></span>
-      </button>`;
-    }).join('');
-  };
-  const syncMatrix = (activeCat) => {
-    document.querySelectorAll('[data-matrix-cat]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.matrixCat === activeCat);
-    });
-    syncCatGlider();
-  };
-  window.__dpSyncMatrix = syncMatrix;
-  buildCatMatrix();
-
-  // ── Spotlight Last Active / Featured Instrument Card ────────────────────
-  const renderHeroSpotlight = () => {
-    const box = $('#heroSpotlight'); if (!box) return;
-    const all = catalog(); if (!all.length) return;
-    const recentIds = safeRead('devpocket-recent', []);
-    const lastId = Array.isArray(recentIds) && recentIds.length ? recentIds[0] : 'jwt';
-    const tool = all.find((t) => t.id === lastId) || all[0];
-    const hasRecent = Array.isArray(recentIds) && recentIds.length > 0;
-    const code = `${tool.cat.slice(0, 3).toUpperCase()}-${String(all.indexOf(tool) + 1).padStart(3, '0')}`;
-    box.innerHTML = `
-      <div class="m-head">
-        <span class="m-label">${hasRecent ? 'Last Active' : 'Spotlight'}</span>
-        <span class="m-label">${esc(code)}</span>
-      </div>
-      <div class="spot-body">
-        <span class="spot-icon" aria-hidden="true">${esc(tool.icon)}</span>
-        <div class="spot-copy">
-          <strong>${esc(tool.name)}</strong>
-          <span>${esc(tool.cat)} · ${esc(tool.tag)}</span>
-        </div>
-      </div>
-      <button class="spot-launch" type="button" data-dp-tool="${esc(tool.id)}">
-        <span>Launch instrument</span><span aria-hidden="true">↗</span>
-      </button>
-    `;
-  };
-  window.__dpRenderHeroSpotlight = renderHeroSpotlight;
-  renderHeroSpotlight();
-
-  // ── Dual-Pane Modal Sibling Rail & Header Actions ───────────────────────
+  // ── Dual-Pane Modal Siblings & Actions ──────────────────────────────────
   const renderModalSiblings = (currentTool) => {
     const listEl = $('#modalSibList'), lblEl = $('#modalRailLabel');
     if (!listEl || !currentTool) return;
@@ -300,8 +463,7 @@
   window.__dpRenderModalSiblings = renderModalSiblings;
 
   $('#modalExpandBtn')?.addEventListener('click', () => {
-    const d = $('.dialog');
-    if (!d) return;
+    const d = $('.dialog'); if (!d) return;
     const ex = d.classList.toggle('is-expanded');
     $('#modalExpandBtn').textContent = ex ? '⤡ Fit' : '⤢ Wide';
   });
@@ -312,39 +474,20 @@
     const on = window.__dpToggleFav(id);
     btn.textContent = on ? '★ Saved' : '☆ Save';
     btn.classList.toggle('is-saved', on);
+    if (currentView === 'saved') renderSavedView();
+    updateStats();
+  });
+  $('#modalSetBtn')?.addEventListener('click', () => {
+    const id = $('#modalFavBtn')?.dataset.modalFav;
+    openSetModal('', id ? [id] : []);
   });
 
-  // ── Quick Desk (Recent + Custom Collections) ────────────────────────────
-  let collections = safeRead('dp-custom-collections', {});
-  if (!collections || typeof collections !== 'object' || Array.isArray(collections)) collections = {};
-  let copyHistory = safeRead('dp-copy-history', []);
-  if (!Array.isArray(copyHistory)) copyHistory = [];
-
-  const renderDesk = () => {
-    const desk = $('#dpDesk'); if (!desk) return;
-    const all = catalog();
-    const recentIds = safeRead('devpocket-recent', []);
-    const recentTools = (Array.isArray(recentIds) ? recentIds : []).slice(0, 6).map((id) => all.find((t) => t.id === id)).filter(Boolean);
-    const colEntries = Object.entries(collections);
-    if (!recentTools.length && !colEntries.length) { desk.innerHTML = ''; return; }
-    const parts = [];
-    if (recentTools.length) {
-      parts.push(`<div class="dp-widget"><div class="dp-widget-head"><strong>Recent activity</strong><button class="dp-link-btn" type="button" data-dp-open="recent">View all</button></div><div class="dp-chip-row">${recentTools.map((t) => `<button class="dp-chip" type="button" data-dp-tool="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div></div>`);
-    }
-    if (colEntries.length) {
-      parts.push(`<div class="dp-widget"><div class="dp-widget-head"><strong>Saved collections</strong><button class="dp-link-btn" type="button" data-dp-open="collections">Manage</button></div><div class="dp-chip-row">${colEntries.slice(0, 6).map(([name, ids]) => `<button class="dp-chip" type="button" data-dp-collection="${encodeURIComponent(name)}">${esc(name)} <small>${Array.isArray(ids) ? ids.length : 0}</small></button>`).join('')}</div></div>`);
-    }
-    desk.innerHTML = `<div class="dp-desk-grid">${parts.join('')}</div>`;
-  };
-  window.__dpRenderDesk = renderDesk;
-  renderDesk();
-
-  // ── Secondary Glass Overlays ────────────────────────────────────────────
+  // ── Secondary Overlays: Spotlight ⌘K & Set Editor ───────────────────────
   const closeOverlay = (o) => { if (o) o.classList.remove('open'); };
   const makeOverlay = (id, title) => {
     let o = document.getElementById(id);
     if (o) {
-      const h = o.querySelector('h3'); if (h) h.textContent = title;
+      const h3 = o.querySelector('h3'); if (h3) h3.textContent = title;
       o.classList.add('open');
       return o;
     }
@@ -357,108 +500,152 @@
   };
 
   const openPalette = () => {
-    const o = makeOverlay('dpPalette', 'Command Palette');
+    const o = makeOverlay('dpPalette', 'Spotlight Command');
     const c = o.querySelector('.dp-dialog-content');
     const all = catalog();
     const acts = [
-      { label: 'Toggle theme (Dark / Light)', meta: 'Action', fn: () => $('#themeToggle')?.click() },
-      { label: 'Switch to Grid view', meta: 'View', fn: () => setView('grid') },
-      { label: 'Switch to Ledger list view', meta: 'View', fn: () => setView('list') },
-      { label: 'Show saved instruments', meta: 'Filter', fn: () => { window.__dpSetFilter?.({ cat: 'All', onlyFav: true }); $('#toolSection')?.scrollIntoView({ behavior: 'smooth' }); } },
-      { label: 'Manage collections', meta: 'Open', fn: () => openCollections() },
-      { label: 'Copy history log', meta: 'Open', fn: () => openCopyHistory() },
-      { label: 'Keyboard shortcuts', meta: 'Open', fn: () => openShortcuts() }
+      { label: 'Go to Home overview', meta: 'View', fn: () => switchView('home') },
+      { label: 'Go to All 150 Tools', meta: 'View', fn: () => switchView('tools') },
+      { label: 'Go to Saved Shelf', meta: 'View', fn: () => switchView('saved') },
+      { label: 'Go to Collections Studio', meta: 'View', fn: () => switchView('sets') },
+      { label: 'Go to Activity & Copy Log', meta: 'View', fn: () => switchView('log') },
+      { label: 'Go to Workspace Settings', meta: 'Prefs', fn: () => switchView('prefs') },
+      { label: 'Toggle Dark / Light mode', meta: 'Theme', fn: () => window.__nkToggleTheme() },
+      { label: 'Create new Collection', meta: 'Action', fn: () => openSetModal() }
     ];
-    c.innerHTML = `<input class="dp-input" id="dpPaletteSearch" placeholder="Jump to any of 150 instruments or command…" autocomplete="off"><div class="dp-list" id="dpPaletteList"></div>`;
+    c.innerHTML = `<input class="nk-input" id="dpPaletteSearch" placeholder="Jump to any view, command, or 150 instruments…" autocomplete="off"><div class="dp-list" id="dpPaletteList"></div>`;
     const inp = c.querySelector('#dpPaletteSearch'), list = c.querySelector('#dpPaletteList');
+    let focusIdx = 0;
+    const syncFocus = () => {
+      const items = [...list.querySelectorAll('.dp-item')];
+      items.forEach((el, i) => el.classList.toggle('kb-focus', i === focusIdx));
+      items[focusIdx]?.scrollIntoView({ block: 'nearest' });
+    };
     const draw = () => {
       const q = inp.value.trim().toLowerCase();
       const mAct = acts.filter((a) => !q || a.label.toLowerCase().includes(q));
       const mTool = all.filter((t) => !q || `${t.name} ${t.desc} ${t.cat} ${t.tag}`.toLowerCase().includes(q)).slice(0, q ? 28 : 10);
-      const html = [
+      list.innerHTML = [
         ...mAct.map((a, i) => `<button class="dp-item" type="button" data-dp-act="${i}"><span>${esc(a.label)}</span><small>${esc(a.meta)}</small></button>`),
         ...mTool.map((t) => `<button class="dp-item" type="button" data-dp-tool="${esc(t.id)}"><span>${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`)
-      ].join('');
-      list.innerHTML = html || '<span class="dp-empty-inline">No matches found.</span>';
+      ].join('') || '<span class="dp-empty">No matches found.</span>';
+      focusIdx = 0; syncFocus();
       list.querySelectorAll('[data-dp-act]').forEach((btn) => { btn.onclick = () => { closeOverlay(o); mAct[+btn.dataset.dpAct]?.fn(); }; });
     };
     inp.addEventListener('input', draw);
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') list.querySelector('button')?.click(); });
+    inp.addEventListener('keydown', (e) => {
+      const items = [...list.querySelectorAll('.dp-item')];
+      if (!items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); focusIdx = (focusIdx + 1) % items.length; syncFocus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); focusIdx = (focusIdx - 1 + items.length) % items.length; syncFocus(); }
+      else if (e.key === 'Enter') { e.preventDefault(); items[focusIdx]?.click(); }
+    });
     draw();
-    setTimeout(() => inp.focus(), 20);
+    setTimeout(() => inp.focus(), 16);
   };
 
-  const openCollections = (preselect = '') => {
-    const o = makeOverlay('dpCollections', 'Custom Collections');
+  const openSetModal = (editName = '', preselectIds = []) => {
+    const existing = editName && Array.isArray(collections[editName]) ? collections[editName] : [];
+    const selected = new Set([...existing, ...preselectIds]);
+    const o = makeOverlay('dpSetEditor', editName ? `Edit "${editName}"` : 'New Collection');
     const c = o.querySelector('.dp-dialog-content');
     const all = catalog();
     c.innerHTML = `
-      <div class="dp-list" id="dpExistingCols"></div>
-      <div class="field" style="margin-top:6px"><label for="dpColName">Create or update set</label><input class="dp-input" id="dpColName" placeholder="e.g. API Stack, Core Formatters"></div>
-      <div class="dp-checklist" id="dpColChecklist">${all.map((t) => `<label class="dp-check"><input type="checkbox" value="${esc(t.id)}" ${t.id === preselect ? 'checked' : ''}><span>${esc(t.name)}</span></label>`).join('')}</div>
-      <div class="dp-error" id="dpColErr" role="alert"></div>
-      <div class="actions"><button class="btn primary" type="button" id="dpSaveCol">Save collection</button></div>
+      <div class="field"><label for="setNameIn">Collection Name</label><input class="nk-input" id="setNameIn" value="${esc(editName)}" placeholder="e.g. API Stack, Daily Formatters"></div>
+      <div class="dp-checklist" id="setChecklist">${all.map((t) => `<label class="dp-check"><input type="checkbox" value="${esc(t.id)}" ${selected.has(t.id) ? 'checked' : ''}><span>${esc(t.name)}</span></label>`).join('')}</div>
+      <div class="dp-error" id="setErr" role="alert"></div>
+      <div class="actions"><button class="btn primary" type="button" id="setSaveBtn">Save Collection</button></div>
     `;
-    const drawCols = () => {
-      const box = c.querySelector('#dpExistingCols');
-      const entries = Object.entries(collections);
-      box.innerHTML = entries.length ? entries.map(([name, ids]) => `<div class="dp-item-row"><span>${esc(name)} <small style="color:var(--dim)">(${Array.isArray(ids) ? ids.length : 0})</small></span><button class="dp-mini-btn" type="button" data-dp-collection="${encodeURIComponent(name)}">Open</button><button class="dp-mini-btn" type="button" data-dp-del-col="${encodeURIComponent(name)}">Delete</button></div>`).join('') : '<span class="dp-empty-inline">No collections yet. Select instruments below.</span>';
-    };
-    drawCols();
-    c.querySelector('#dpSaveCol').onclick = () => {
-      const name = c.querySelector('#dpColName').value.trim();
-      const err = c.querySelector('#dpColErr');
-      const ids = [...c.querySelectorAll('#dpColChecklist input:checked')].map((el) => el.value);
-      if (!name) { err.textContent = 'Enter a collection name.'; c.querySelector('#dpColName').focus(); return; }
+    c.querySelector('#setSaveBtn').onclick = () => {
+      const name = c.querySelector('#setNameIn').value.trim();
+      const ids = [...c.querySelectorAll('#setChecklist input:checked')].map((el) => el.value);
+      const err = c.querySelector('#setErr');
+      if (!name) { err.textContent = 'Enter a collection name.'; return; }
       if (!ids.length) { err.textContent = 'Select at least one instrument.'; return; }
-      err.textContent = '';
+      if (editName && editName !== name) delete collections[editName];
       collections[name] = [...new Set(ids)];
       safeWrite('dp-custom-collections', collections);
-      c.querySelector('#dpColName').value = '';
-      drawCols(); renderDesk();
+      closeOverlay(o);
+      updateStats();
+      if (currentView === 'sets') renderSetsView();
+      if (currentView === 'home') renderHome();
       toast(`Saved "${name}"`);
     };
   };
 
-  const openCollection = (name) => {
-    const ids = Array.isArray(collections[name]) ? collections[name] : [];
-    const all = catalog();
-    const o = makeOverlay('dpColView', name);
-    const c = o.querySelector('.dp-dialog-content');
-    const items = ids.map((id) => all.find((t) => t.id === id)).filter(Boolean);
-    c.innerHTML = items.length ? `<div class="dp-list">${items.map((t) => `<button class="dp-item" type="button" data-dp-tool="${esc(t.id)}"><span>${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`).join('')}</div>` : '<span class="dp-empty-inline">Collection is empty.</span>';
-  };
+  $('#newSetBtn')?.addEventListener('click', () => openSetModal());
+  $('#savedToSetBtn')?.addEventListener('click', () => {
+    const ids = getFavIds();
+    if (!ids.length) { toast('Save at least one tool first'); return; }
+    openSetModal('', ids);
+  });
 
-  const openRecent = () => {
-    const o = makeOverlay('dpRecent', 'Recent Activity');
-    const c = o.querySelector('.dp-dialog-content');
-    const all = catalog();
-    const ids = safeRead('devpocket-recent', []);
-    const items = (Array.isArray(ids) ? ids : []).map((id) => all.find((t) => t.id === id)).filter(Boolean);
-    c.innerHTML = items.length ? `<div class="dp-list">${items.map((t) => `<button class="dp-item" type="button" data-dp-tool="${esc(t.id)}"><span>${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`).join('')}</div>` : '<span class="dp-empty-inline">No recent instruments yet.</span>';
-  };
+  // ── Backup Export / Import / Inline Reset ───────────────────────────────
+  $('#exportDataBtn')?.addEventListener('click', () => {
+    const payload = {
+      app: 'NullKit',
+      exportedAt: new Date().toISOString(),
+      favorites: getFavIds(),
+      recent: getRecentIds(),
+      collections,
+      prefs: {
+        mode: getPref('mode', 'dark'),
+        tone: getPref('tone', 'obsidian'),
+        density: getPref('density', 'comfortable'),
+        radius: getPref('radius', 'crisp')
+      }
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'nullkit-backup.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Backup exported');
+  });
 
-  const openCopyHistory = () => {
-    const o = makeOverlay('dpCopyHistory', 'Copy History (Local)');
-    const c = o.querySelector('.dp-dialog-content');
-    c.innerHTML = copyHistory.length ? `<div class="actions" style="justify-content:flex-end"><button class="dp-mini-btn" type="button" id="dpClearHist">Clear log</button></div><div class="dp-list">${copyHistory.map((x, i) => `<div class="dp-item-row"><code title="${esc(x.text)}">${esc(x.text)}</code><button class="dp-mini-btn" type="button" data-dp-copy-i="${i}">Copy</button></div>`).join('')}</div>` : '<span class="dp-empty-inline">Copied outputs appear here locally.</span>';
-    c.querySelector('#dpClearHist')?.addEventListener('click', () => {
-      copyHistory = []; safeWrite('dp-copy-history', copyHistory); openCopyHistory(); toast('History cleared');
+  $('#importDataInput')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (Array.isArray(data.favorites)) safeWrite('devpocket-favs', data.favorites);
+      if (Array.isArray(data.recent)) safeWrite('devpocket-recent', data.recent);
+      if (data.collections && typeof data.collections === 'object' && !Array.isArray(data.collections)) {
+        collections = data.collections;
+        safeWrite('dp-custom-collections', collections);
+      }
+      if (data.prefs) {
+        if (data.prefs.mode) setPref('mode', data.prefs.mode);
+        if (data.prefs.tone) setPref('tone', data.prefs.tone);
+        if (data.prefs.density) setPref('density', data.prefs.density);
+        if (data.prefs.radius) setPref('radius', data.prefs.radius);
+        applyPrefs();
+      }
+      updateStats();
+      toast('Backup imported — refreshing');
+      setTimeout(() => location.reload(), 500);
+    } catch (_) {
+      toast('Invalid backup JSON');
+    }
+    e.target.value = '';
+  });
+
+  let resetArmed = false;
+  $('#resetDataBtn')?.addEventListener('click', () => {
+    const box = $('#resetConfirm');
+    if (!resetArmed) {
+      resetArmed = true;
+      if (box) box.textContent = 'Click "Reset Workspace" again to clear all local saved data & preferences.';
+      setTimeout(() => { resetArmed = false; if (box) box.textContent = ''; }, 5000);
+      return;
+    }
+    ['devpocket-favs', 'devpocket-recent', 'devpocket-light', 'devpocket-view', 'dp-custom-collections', 'dp-copy-history', 'nk_mode', 'nk_tone', 'nk_density', 'nk_radius'].forEach((k) => {
+      try { localStorage.removeItem(k); } catch (_) {}
     });
-  };
+    toast('Workspace reset');
+    setTimeout(() => location.reload(), 350);
+  });
 
-  const openShortcuts = () => {
-    const o = makeOverlay('dpShortcuts', 'Keyboard Shortcuts');
-    const c = o.querySelector('.dp-dialog-content');
-    c.innerHTML = [
-      ['Command palette', 'Ctrl / ⌘ + K'],
-      ['Focus search well', '/'],
-      ['Close active sheet', 'Esc'],
-      ['Cycle modal controls', 'Tab / Shift + Tab']
-    ].map(([l, k]) => `<div class="dp-kbd-row"><span>${esc(l)}</span><kbd>${esc(k)}</kbd></div>`).join('');
-  };
-
-  // Capture local clipboard history cleanly
+  // ── Clipboard history hook ──────────────────────────────────────────────
   if (navigator.clipboard?.writeText) {
     const origWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
     try {
@@ -467,8 +654,9 @@
         value: async (text) => {
           const res = await origWrite(text);
           if (typeof text === 'string' && text.trim() && text.length <= 2000) {
-            copyHistory = [{ text, ts: Date.now() }, ...copyHistory.filter((x) => x.text !== text)].slice(0, 25);
+            copyHistory = [{ text, ts: Date.now() }, ...copyHistory.filter((x) => x.text !== text)].slice(0, 30);
             safeWrite('dp-copy-history', copyHistory);
+            updateStats();
           }
           return res;
         }
@@ -476,67 +664,57 @@
     } catch (_) {}
   }
 
-  // Mobile dock buttons
-  $('#dockSearch')?.addEventListener('click', () => {
-    const s = $('#search'); if (s) { s.focus(); s.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-  });
-  $('#dockIndex')?.addEventListener('click', () => {
-    $('#toolSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  $('#dockSaved')?.addEventListener('click', () => {
-    const f = $('#favFilter');
-    if (f) {
-      f.click();
-      $('#dockSaved').classList.toggle('active', f.classList.contains('active'));
-      $('#toolSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  });
-
-  // Delegated click handlers
+  // ── Delegated Global Click Handler ──────────────────────────────────────
   document.addEventListener('click', (e) => {
-    const mCat = e.target.closest('[data-matrix-cat]');
-    if (mCat) {
-      const cat = mCat.dataset.matrixCat;
-      window.__dpSetFilter?.({ cat, onlyFav: false });
-      syncMatrix(cat);
-      $('#toolSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const vBtn = e.target.closest('[data-nk-view]');
+    if (vBtn) { switchView(vBtn.dataset.nkView); return; }
+
+    const hCat = e.target.closest('[data-home-cat]');
+    if (hCat) {
+      window.__dpSetFilter?.({ cat: hCat.dataset.homeCat, onlyFav: false });
+      switchView('tools');
       return;
     }
-    const sib = e.target.closest('[data-dp-sib]');
-    if (sib) { window.__dpOpenTool?.(sib.dataset.dpSib); return; }
+
+    const favBtn = e.target.closest('[data-nk-fav]');
+    if (favBtn) {
+      e.stopPropagation();
+      window.__dpToggleFav?.(favBtn.dataset.nkFav);
+      if (currentView === 'saved') renderSavedView();
+      updateStats();
+      return;
+    }
+
     const open = e.target.closest('[data-dp-open]');
-    if (open) {
-      const k = open.dataset.dpOpen;
-      if (k === 'palette') openPalette();
-      if (k === 'recent') openRecent();
-      if (k === 'collections') openCollections();
-      if (k === 'copy') openCopyHistory();
-      if (k === 'shortcuts') openShortcuts();
-      return;
-    }
-    const navSaved = e.target.closest('[data-dp-saved]');
-    if (navSaved) {
-      window.__dpSetFilter?.({ cat: 'All', onlyFav: true });
-      $('#toolSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
+    if (open && open.dataset.dpOpen === 'palette') { openPalette(); return; }
+
     const tb = e.target.closest('[data-dp-tool]');
     if (tb) { closeOverlay(tb.closest('.dp-overlay')); window.__dpOpenTool?.(tb.dataset.dpTool); return; }
-    const ab = e.target.closest('[data-dp-add]');
-    if (ab) { e.stopPropagation(); openCollections(ab.dataset.dpAdd); return; }
-    const cb = e.target.closest('[data-dp-collection]');
-    if (cb) { openCollection(decodeURIComponent(cb.dataset.dpCollection)); return; }
-    const db = e.target.closest('[data-dp-del-col]');
-    if (db) {
-      const name = decodeURIComponent(db.dataset.dpDelCol);
-      delete collections[name]; safeWrite('dp-custom-collections', collections);
-      db.closest('.dp-item-row')?.remove(); renderDesk(); toast(`Deleted "${name}"`); return;
+
+    const sib = e.target.closest('[data-dp-sib]');
+    if (sib) { window.__dpOpenTool?.(sib.dataset.dpSib); return; }
+
+    const addBtn = e.target.closest('[data-dp-add]');
+    if (addBtn) { e.stopPropagation(); openSetModal('', [addBtn.dataset.dpAdd]); return; }
+
+    const openSet = e.target.closest('[data-open-set]');
+    if (openSet) { switchView('sets'); return; }
+
+    const editSet = e.target.closest('[data-edit-set]');
+    if (editSet) { openSetModal(decodeURIComponent(editSet.dataset.editSet)); return; }
+
+    const delSet = e.target.closest('[data-del-set]');
+    if (delSet) {
+      const name = decodeURIComponent(delSet.dataset.delSet);
+      delete collections[name];
+      safeWrite('dp-custom-collections', collections);
+      renderSetsView(); updateStats();
+      toast(`Deleted "${name}"`);
+      return;
     }
-    const ci = e.target.closest('[data-dp-copy-i]');
-    if (ci) {
-      const item = copyHistory[+ci.dataset.dpCopyI];
-      if (item) copyText(item.text);
-    }
+
+    const cRaw = e.target.closest('[data-copy-raw]');
+    if (cRaw) { copyText(decodeURIComponent(cRaw.dataset.copyRaw)); return; }
   });
 
   // Global keyboard shortcuts
@@ -546,44 +724,19 @@
   });
 
   // UPI copy button
-  const copyUpi = $('#copyUpi');
-  copyUpi?.addEventListener('click', async () => {
+  $('#copyUpi')?.addEventListener('click', async () => {
     await copyText('pixelhere@axl');
-    copyUpi.textContent = '✓ Copied';
-    setTimeout(() => { copyUpi.textContent = '⧉ Copy UPI'; }, 1600);
+    const b = $('#copyUpi');
+    if (b) { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); }
   });
 
-  window.addEventListener('storage', () => { renderDesk(); renderHeroSpotlight(); updateFavBadge(); });
+  // Initial render
+  renderHome();
+  syncRailGlider(true);
+  window.addEventListener('resize', () => syncRailGlider(true), { passive: true });
+  window.addEventListener('storage', () => { updateStats(); if (currentView === 'home') renderHome(); });
 
-  
-  // ── 60fps Scroll Guard: pause ambient animations during active scroll ───
-  let scrollTimer = 0;
-  window.addEventListener('scroll', () => {
-    if (!scrollTimer) document.body.classList.add('is-scrolling');
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(() => {
-      scrollTimer = 0;
-      document.body.classList.remove('is-scrolling');
-    }, 120);
-  }, { passive: true });
-
-  // Also pause hero reticle & marquee when scrolled off-screen
-  if ('IntersectionObserver' in window) {
-    const heroDeck = document.querySelector('.hero-deck');
-    if (heroDeck) {
-      new IntersectionObserver(([entry]) => {
-        document.body.classList.toggle('hero-off', !entry.isIntersecting);
-      }, { threshold: 0 }).observe(heroDeck);
-    }
-    const ticker = document.querySelector('.ticker-wrap');
-    if (ticker) {
-      new IntersectionObserver(([entry]) => {
-        ticker.classList.toggle('is-off', !entry.isIntersecting);
-      }, { threshold: 0 }).observe(ticker);
-    }
-  }
-
-  // Register offline-first Service Worker on HTTPS / localhost
+  // Service worker
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
