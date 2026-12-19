@@ -1,4 +1,4 @@
-/* DevPocket — Complete 150-Instrument Catalog */
+/* NullKit — Complete 150-Instrument Catalog */
 window.__dpToolsCatalog=[
 {id:'json',name:'JSON Formatter',desc:'Format, validate and minify JSON data.',cat:'Format',icon:'{}',tag:'Format'},
 {id:'base64',name:'Base64 Converter',desc:'Encode text to Base64 or decode it back.',cat:'Encode',icon:'⇄',tag:'Encode'},

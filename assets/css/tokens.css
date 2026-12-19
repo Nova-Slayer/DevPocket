@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   DevPocket — Obsidian Chrome Design Tokens & Architectural Canvas
+   NullKit — Obsidian Chrome Design Tokens & Architectural Canvas
    Strict monochrome palette: deep carbon, brushed graphite, liquid silver.
    Locked 60fps: static canvas textures + GPU-only composited transitions.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -176,4 +176,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @keyframes dpPulse{
   0%,100%{opacity:1;transform:scale(1)}
   50%{opacity:.45;transform:scale(.85)}
+}
+
+/* ── 60fps Compositor & Idle-Pause Guards ──────────────────────────────── */
+body::before,body::after{contain:strict;transform:translateZ(0)}
+body.modal-open .reticle-ring-a,
+body.modal-open .reticle-ring-b,
+body.modal-open .ticker-track,
+body.modal-open .live-dot,
+body.tab-hidden .reticle-ring-a,
+body.tab-hidden .reticle-ring-b,
+body.tab-hidden .ticker-track,
+body.tab-hidden .live-dot,
+body.hero-off .reticle-ring-a,
+body.hero-off .reticle-ring-b,
+.ticker-wrap.is-off .ticker-track{
+  animation-play-state:paused;
 }

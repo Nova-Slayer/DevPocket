@@ -1,10 +1,10 @@
-# DevPocket
+# NullKit
 
 **150 precision, offline-first developer instruments inside a monochrome smoked-glass workstation.**
 
 Built by **Nova Slayer (Chandan Kumar)**.
 
-- **Live Web App:** https://devpocket.web.app
+- **Live Web App:** https://nullkit.web.app
 - **Android APK:** [GitHub Releases](../../releases)
 
 ## Architecture
@@ -12,7 +12,7 @@ Built by **Nova Slayer (Chandan Kumar)**.
 Clean modular multi-file structure with zero build step and zero runtime dependencies:
 
 ```text
-DevPocket/
+NullKit/
 ├── index.html                    # Semantic shell, workstation hero & dual-pane modal
 ├── manifest.json                 # PWA web app manifest
 ├── sw.js                         # Offline-first service worker
@@ -27,7 +27,7 @@ DevPocket/
 │   │   ├── tools-engine.js       # Client-side execution engine
 │   │   └── app.js                # Live mini-workbench, telemetry, overlays & SW register
 │   └── icons/
-│       └── favicon.svg           # Monochrome DP emblem
+│       └── favicon.svg           # Monochrome NK emblem
 ├── LICENSE
 └── README.md
 ```

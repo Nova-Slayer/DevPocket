@@ -1,6 +1,6 @@
 {
-  "name": "DevPocket — Developer Instrumentarium",
-  "short_name": "DevPocket",
+  "name": "NullKit — Developer Instrumentarium",
+  "short_name": "NullKit",
   "description": "150 precision browser-based developer utilities. Local-first, offline-ready, zero telemetry.",
   "start_url": "/",
   "display": "standalone",

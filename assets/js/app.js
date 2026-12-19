@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   DevPocket — Workstation UI Controller
+   NullKit — Workstation UI Controller
    Live hero mini-workbench, telemetry matrix, dual-pane modal rail,
    view switcher, command palette, collections, copy history & PWA worker.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -45,6 +45,7 @@
     clockTimer = setInterval(tickClock, 1000);
   };
   document.addEventListener('visibilitychange', () => {
+    document.body.classList.toggle('tab-hidden', document.hidden);
     if (document.hidden) { clearInterval(clockTimer); clockTimer = 0; }
     else startClock();
   });
@@ -67,13 +68,13 @@
       tool: 'json',
       label: 'JSON Payload',
       action: 'Format',
-      sample: '{"studio":"DevPocket","tools":150,"local":true,"stack":["HTML","CSS","JS"]}'
+      sample: '{"studio":"NullKit","tools":150,"local":true,"stack":["HTML","CSS","JS"]}'
     },
     b64: {
       tool: 'base64',
       label: 'UTF-8 Text',
       action: 'Encode',
-      sample: 'DevPocket — 150 precision local utilities.'
+      sample: 'NullKit — 150 precision local utilities.'
     },
     uuid: {
       tool: 'uuid',
@@ -501,6 +502,23 @@
   });
 
   window.addEventListener('storage', () => { renderDesk(); renderHeroSpotlight(); updateFavBadge(); });
+
+  
+  // ── 60fps Scroll Guard: pause hero reticle & marquee when off-screen ──
+  if ('IntersectionObserver' in window) {
+    const heroDeck = document.querySelector('.hero-deck');
+    if (heroDeck) {
+      new IntersectionObserver(([entry]) => {
+        document.body.classList.toggle('hero-off', !entry.isIntersecting);
+      }, { threshold: 0 }).observe(heroDeck);
+    }
+    const ticker = document.querySelector('.ticker-wrap');
+    if (ticker) {
+      new IntersectionObserver(([entry]) => {
+        ticker.classList.toggle('is-off', !entry.isIntersecting);
+      }, { threshold: 0 }).observe(ticker);
+    }
+  }
 
   // Register offline-first Service Worker on HTTPS / localhost
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   DevPocket — Layout: Floating Glass Nav, Workstation Hero, Live Workbench,
+   NullKit — Layout: Floating Glass Nav, Workstation Hero, Live Workbench,
    Marquee Ticker, Telemetry Matrix Bento, Sticky Discipline Ribbon & Footer
    ═══════════════════════════════════════════════════════════════════════════ */
 .shell{
@@ -594,4 +594,10 @@ body.light .ribbon-bar{box-shadow:var(--bevel-hi),0 12px 26px -18px rgba(14,14,1
   .extras{grid-template-columns:1fr}
   .footer{padding-bottom:96px}
   .hero-reticle{width:280px;height:280px;right:-90px;top:-65px}
+}
+
+@media(max-width:760px){
+  @supports (backdrop-filter:blur(10px)){
+    .topbar,.ribbon-bar{backdrop-filter:blur(10px) saturate(108%);-webkit-backdrop-filter:blur(10px) saturate(108%)}
+  }
 }

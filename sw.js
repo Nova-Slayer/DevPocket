@@ -1,4 +1,4 @@
-const CACHE = 'devpocket-v3';
+const CACHE = 'nullkit-v1';
 const ASSETS = [
   '/',
   '/index.html',

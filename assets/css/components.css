@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   DevPocket — Instrument Cards, Ledger Table View, Dual-Pane Glass Modal,
+   NullKit — Instrument Cards, Ledger Table View, Dual-Pane Glass Modal,
    Command Palette, Overlays, Mobile Dock & Locked 60fps Helpers
    ═══════════════════════════════════════════════════════════════════════════ */
 
@@ -487,5 +487,13 @@ input[type="checkbox"]{accent-color:var(--ink);width:15px;height:15px}
     animation-iteration-count:1!important;
     transition-duration:.01ms!important;
     scroll-behavior:auto!important;
+  }
+}
+
+/* Keep modal blur lighter on low/mid mobile GPUs for smooth 60fps sheet slides */
+@media(max-width:760px){
+  @supports (backdrop-filter:blur(10px)){
+    .modal,.dp-overlay{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+    .dialog,.mobile-dock{backdrop-filter:blur(12px) saturate(108%);-webkit-backdrop-filter:blur(12px) saturate(108%)}
   }
 }
