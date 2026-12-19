@@ -50,15 +50,14 @@
   const triggerAnim = (el, cls = 'nk-view-in') => {
     if (!el || reducedMotion) return;
     if (typeof el.animate === 'function') {
-      const fromX = cls === 'nk-dir-right' ? 20 : cls === 'nk-dir-left' ? -20 : 0;
-      const fromY = (cls === 'nk-fade-in' || cls === 'nk-view-in') ? 10 : 0;
-      const sc = (cls === 'nk-dir-right' || cls === 'nk-dir-left') ? 0.986 : 1;
+      const fromX = cls === 'nk-dir-right' ? 16 : cls === 'nk-dir-left' ? -16 : 0;
+      const fromY = cls === 'nk-fade-in' ? 6 : 0;
       el.animate(
         [
-          { opacity: 0, transform: `translate3d(${fromX}px,${fromY}px,0) scale(${sc})` },
-          { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }
+          { opacity: 0.25, transform: `translate3d(${fromX}px,${fromY}px,0)` },
+          { opacity: 1, transform: 'translate3d(0,0,0)' }
         ],
-        { duration: cls === 'nk-fade-in' ? 240 : 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
+        { duration: cls === 'nk-fade-in' ? 170 : 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
       );
     }
   };
@@ -226,7 +225,19 @@
     if (prevIdx === nextIdx && !skipScroll) return;
     const dirCls = nextIdx >= prevIdx ? 'nk-dir-right' : 'nk-dir-left';
     currentView = name;
-    $$('.app-view').forEach((v) => v.classList.remove('active'));
+
+    // Reset scroll instantaneously BEFORE swapping views so zero vertical bounce fights the slide!
+    if (!skipScroll && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // Update dirty views lazily before showing
+    if (name === 'home' && dirtyHome) { renderHome(); dirtyHome = false; }
+    if (name === 'saved' && dirtySaved) { renderSavedView(); dirtySaved = false; }
+    if (name === 'sets' && dirtySets) { renderSetsView(); dirtySets = false; }
+    if (name === 'log' && dirtyLog) { renderLogView(); dirtyLog = false; }
+
+    $$('.app-view').forEach((v) => v.classList.remove('active', 'nk-view-in'));
     const target = $('#view-' + name);
     if (target) {
       target.classList.add('active');
@@ -242,12 +253,7 @@
     if (crumb) crumb.textContent = viewNames[name];
     syncRailGlider();
     syncMobileGlider();
-    if (name === 'home' && dirtyHome) { renderHome(); dirtyHome = false; }
-    if (name === 'tools') syncCatGlider(true);
-    if (name === 'saved' && dirtySaved) { renderSavedView(); dirtySaved = false; }
-    if (name === 'sets' && dirtySets) { renderSetsView(); dirtySets = false; }
-    if (name === 'log' && dirtyLog) { renderLogView(); dirtyLog = false; }
-    if (!skipScroll && window.scrollY > 0) window.scrollTo(0, 0);
+    if (name === 'tools') requestAnimationFrame(() => syncCatGlider(true));
   };
   window.__nkSwitchView = switchView;
 

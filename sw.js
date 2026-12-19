@@ -1,14 +1,14 @@
-const CACHE = 'nullkit-v10';
+const CACHE = 'nullkit-v11';
 const ASSETS = [
   './',
   './manifest.json',
   './assets/icons/favicon.svg',
-  './assets/css/tokens.css?v=10',
-  './assets/css/shell.css?v=10',
-  './assets/css/studio.css?v=10',
-  './assets/js/tools-data.js?v=10',
-  './assets/js/tools-engine.js?v=10',
-  './assets/js/app.js?v=10'
+  './assets/css/tokens.css?v=11',
+  './assets/css/shell.css?v=11',
+  './assets/css/studio.css?v=11',
+  './assets/js/tools-data.js?v=11',
+  './assets/js/tools-engine.js?v=11',
+  './assets/js/app.js?v=11'
 ];
 
 self.addEventListener('install', (event) => {

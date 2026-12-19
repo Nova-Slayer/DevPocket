@@ -64,8 +64,12 @@
   position:relative;display:flex;flex-direction:column;
   border-radius:var(--r-lg);border:1px solid var(--line);
   background:var(--surface);box-shadow:var(--sheen);
-  overflow:hidden;contain:layout style;
+  overflow:hidden;
+  content-visibility:auto;
+  contain-intrinsic-size:auto 168px;
+  contain:layout style;
   transition:transform .18s var(--fluid),border-color .16s var(--ease),background-color .16s var(--ease);
+  -webkit-tap-highlight-color:transparent;
 }
 @media (hover:hover) and (pointer:fine){
   .toolcard:hover{border-color:var(--line-2);background:var(--surface-2);transform:translate3d(0,-2px,0)}
@@ -121,6 +125,7 @@
 .grid.compact-view{
   grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;
 }
+.grid.compact-view .toolcard{contain-intrinsic-size:auto 56px}
 .grid.compact-view .tool-open{padding:11px 64px 11px 12px;flex-direction:row;align-items:center;gap:10px}
 .grid.compact-view .card-top{width:auto;padding:0;margin:0}
 .grid.compact-view .card-code,.grid.compact-view .toolcard p,.grid.compact-view .card-rail{display:none}
@@ -136,6 +141,7 @@
   border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);overflow:hidden;
 }
 .grid.list-view .toolcard{
+  contain-intrinsic-size:auto 52px;
   border-radius:0;border:0;border-bottom:1px solid var(--line);box-shadow:none;background:transparent;
 }
 .grid.list-view .toolcard:last-child{border-bottom:0}
@@ -164,6 +170,7 @@
   border-radius:var(--r-sm);
   aspect-ratio:1 / 1.04;
   min-height:0;
+  contain-intrinsic-size:84px 88px;
   border:1px solid var(--line);
   background:var(--surface);
   transition:transform .2s var(--spring),border-color .14s var(--ease),background-color .14s var(--ease);

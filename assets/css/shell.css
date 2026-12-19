@@ -76,7 +76,7 @@ body.modal-open .os-shell{
   display:flex;flex-direction:column;min-width:0;min-height:100vh;min-height:100dvh;
 }
 
-/* Solid crisp sticky topbar (ZERO scroll-laggy backdrop-filter on mobile!) */
+/* Solid crisp sticky topbar — own compositor layer prevents vertical jitter */
 .os-topbar{
   position:sticky;top:0;z-index:40;
   height:var(--topbar-h);
@@ -84,6 +84,8 @@ body.modal-open .os-shell{
   padding:0 var(--pad-page);
   background:var(--bg);
   border-bottom:1px solid var(--line);
+  transform:translate3d(0,0,0);
+  contain:layout style;
 }
 .top-crumb{
   display:inline-flex;align-items:center;gap:8px;min-width:0;flex:0 0 auto;
@@ -140,16 +142,17 @@ body.modal-open .os-shell{
 .top-icon-btn:hover{border-color:var(--line-2);background:var(--surface-2);color:var(--ink)}
 .top-icon-btn:active{transform:scale(.94)}
 
-/* ── View Router Container ─────────────────────────────────────────────── */
+/* ── View Router Container (overflow-x:clip prevents slide scrollbar jump) ─ */
 .views-wrap{
   flex:1;
   width:100%;
   max-width:1360px;
   margin:0 auto;
   padding:var(--pad-page);
+  overflow-x:clip;
 }
 .app-view{display:none}
-.app-view.active{display:block}
+.app-view.active{display:block;contain:layout style}
 
 /* Section heading helper */
 .view-header{
@@ -474,6 +477,8 @@ body.modal-open .os-shell{
     background:var(--bg-rail);
     border:1px solid var(--line-2);
     box-shadow:var(--sheen),0 14px 34px -10px rgba(0,0,0,.68);
+    transform:translate3d(0,0,0);
+    contain:layout style;
   }
   .mbar-glider{
     position:absolute;top:6px;left:6px;width:calc((100% - 12px) / 5);height:46px;border-radius:999px;
@@ -487,10 +492,15 @@ body.modal-open .os-shell{
     position:relative;z-index:1;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:2px;border-radius:999px;color:var(--muted);font-size:10px;font-weight:600;
-    transition:color .22s var(--fluid),transform .18s var(--spring);
+    transition:color .22s var(--fluid),transform .16s var(--spring);
+    -webkit-tap-highlight-color:transparent;
   }
-  .mbar-btn svg{width:19px;height:19px;stroke-width:1.85}
+  .mbar-btn svg{
+    width:19px;height:19px;stroke-width:1.85;
+    transition:transform .24s var(--spring);
+  }
   .mbar-btn.active{color:var(--ink)}
-  .mbar-btn:active{transform:scale(.9)}
+  .mbar-btn.active svg{transform:translate3d(0,-1px,0) scale(1.08)}
+  .mbar-btn:active{transform:scale(.92)}
   .views-wrap{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))}
 }
