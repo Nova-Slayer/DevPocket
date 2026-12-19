@@ -48,6 +48,8 @@
   --r-sm:7px;
 
   --ease:cubic-bezier(.22,.68,.24,1);
+  --ease-fluid:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.22,1.08,.36,1);
   --font-sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Inter","SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-mono:ui-monospace,"SFMono-Regular","JetBrains Mono","IBM Plex Mono",Menlo,Monaco,Consolas,monospace;
   --font-serif:ui-serif,"New York","Georgia","Times New Roman",Times,serif;
@@ -94,7 +96,11 @@ body{
   margin:0;
   min-height:100vh;
   min-height:100dvh;
-  background:var(--bg);
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse 85% 440px at 50% 0%,rgba(255,255,255,.085),transparent 68%),
+    radial-gradient(rgba(255,255,255,.07) 0.75px,transparent 0.75px);
+  background-size:100% 100%,22px 22px;
   color:var(--ink);
   font-family:var(--font-sans);
   font-size:14px;
@@ -102,47 +108,14 @@ body{
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
   overflow-x:hidden;
-  transition:background-color .22s var(--ease),color .22s var(--ease);
+}
+body.light{
+  background-image:
+    radial-gradient(ellipse 85% 440px at 50% 0%,rgba(255,255,255,.95),transparent 68%),
+    radial-gradient(rgba(14,14,17,.085) 0.75px,transparent 0.75px);
+  background-size:100% 100%,22px 22px;
 }
 body.modal-open{overflow:hidden}
-
-/* Architectural layered blueprint + dot matrix + overhead studio light (100% static CSS) */
-body::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-2;
-  pointer-events:none;
-  background-image:
-    radial-gradient(ellipse 90% 50% at 50% -10%,rgba(255,255,255,.10),transparent 62%),
-    radial-gradient(ellipse 55% 40% at 92% 16%,rgba(255,255,255,.045),transparent 70%),
-    linear-gradient(rgba(255,255,255,.024) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.024) 1px,transparent 1px);
-  background-size:100% 100%,100% 100%,72px 72px,72px 72px;
-}
-body::after{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  background-image:radial-gradient(rgba(255,255,255,.09) 0.75px,transparent 0.75px);
-  background-size:18px 18px;
-  mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 35%,transparent 92%);
-  -webkit-mask-image:radial-gradient(ellipse 85% 70% at 50% 20%,#000 35%,transparent 92%);
-  opacity:.55;
-}
-body.light::before{
-  background-image:
-    radial-gradient(ellipse 85% 50% at 50% -10%,rgba(255,255,255,1),transparent 65%),
-    linear-gradient(rgba(14,14,17,.04) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(14,14,17,.04) 1px,transparent 1px);
-  background-size:100% 100%,72px 72px,72px 72px;
-}
-body.light::after{
-  background-image:radial-gradient(rgba(14,14,17,.14) 0.75px,transparent 0.75px);
-  opacity:.4;
-}
 
 a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -178,8 +151,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   50%{opacity:.45;transform:scale(.85)}
 }
 
-/* ── 60fps Compositor & Idle-Pause Guards ──────────────────────────────── */
-body::before,body::after{contain:strict;transform:translateZ(0)}
+/* ── 60fps Compositor & Active-Scroll Pause Guards ─────────────────────── */
+body.is-scrolling .reticle-ring-a,
+body.is-scrolling .reticle-ring-b,
+body.is-scrolling .ticker-track,
+body.is-scrolling .live-dot,
 body.modal-open .reticle-ring-a,
 body.modal-open .reticle-ring-b,
 body.modal-open .ticker-track,
@@ -193,3 +169,15 @@ body.hero-off .reticle-ring-b,
 .ticker-wrap.is-off .ticker-track{
   animation-play-state:paused;
 }
+
+/* Single-pass fluid enter animation used when switching grid / workbench / tool body */
+@keyframes nkSwapIn{
+  from{opacity:0;transform:translate3d(0,8px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+@keyframes nkFadeIn{
+  from{opacity:0;transform:translate3d(0,5px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+.nk-swap{animation:nkSwapIn .26s var(--ease-fluid) both}
+.nk-fade{animation:nkFadeIn .22s var(--ease-fluid) both}

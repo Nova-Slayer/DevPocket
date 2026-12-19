@@ -1,4 +1,4 @@
-const CACHE = 'nullkit-v1';
+const CACHE = 'nullkit-v2';
 const ASSETS = [
   '/',
   '/index.html',

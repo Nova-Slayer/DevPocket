@@ -40,15 +40,26 @@
 .sort-label select option{background:var(--surface-2);color:var(--ink)}
 
 .view-switch{
+  position:relative;
   display:inline-flex;padding:3px;border-radius:10px;
   border:1px solid var(--line-2);background:var(--recess);gap:2px;
 }
+.view-glider{
+  position:absolute;top:3px;left:3px;width:28px;height:26px;border-radius:7px;
+  background:var(--surface-3);box-shadow:var(--bevel);
+  pointer-events:none;z-index:0;
+  transform:translate3d(0,0,0);
+  transition:transform .28s var(--ease-fluid);
+  will-change:transform;
+}
 .view-btn{
+  position:relative;z-index:1;
   width:28px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--dim);
-  transition:color .12s var(--ease),background-color .12s var(--ease);
+  transition:color .18s var(--ease-fluid);
 }
 .view-btn:hover{color:var(--ink)}
-.view-btn.active{background:var(--surface-3);color:var(--ink);box-shadow:var(--bevel)}
+.view-btn.active{color:var(--ink)}
+.view-switch:not(.has-glider) .view-btn.active{background:var(--surface-3);box-shadow:var(--bevel)}
 
 /* ── Intricate Monochrome Instrument Cards (NO backdrop-filter = locked 60fps) ── */
 .grid{
@@ -60,34 +71,36 @@
   position:relative;
   display:flex;
   flex-direction:column;
+  min-height:184px;
   border-radius:18px;
   border:1px solid var(--line-2);
   background:linear-gradient(180deg,var(--surface-2) 0%,var(--surface) 100%);
   box-shadow:var(--bevel);
   overflow:hidden;
-  content-visibility:auto;
-  contain-intrinsic-size:184px;
   contain:layout style;
-  transition:transform .16s var(--ease),border-color .16s var(--ease);
+  transition:transform .22s var(--ease-fluid),border-color .18s var(--ease);
 }
-/* Pure GPU specular light sweep on hover */
-.toolcard::before{
-  content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.065) 50%,transparent 72%);
-  transform:translate3d(-120%,0,0);
-  transition:transform .48s var(--ease);
+/* Pure GPU specular light sweep on hover (desktop pointers only) */
+@media (hover:hover) and (pointer:fine){
+  .toolcard::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background:linear-gradient(115deg,transparent 28%,rgba(255,255,255,.065) 50%,transparent 72%);
+    transform:translate3d(-120%,0,0);
+    transition:transform .46s var(--ease-fluid);
+  }
+  body.light .toolcard::before{
+    background:linear-gradient(115deg,transparent 28%,rgba(14,14,17,.04) 50%,transparent 72%);
+  }
+  .toolcard:hover{
+    transform:translate3d(0,-3px,0);
+    border-color:var(--line-hi);
+  }
+  .toolcard:hover::before{transform:translate3d(120%,0,0)}
 }
-body.light .toolcard::before{
-  background:linear-gradient(115deg,transparent 28%,rgba(14,14,17,.04) 50%,transparent 72%);
-}
-.toolcard:hover{
-  transform:translate3d(0,-3px,0);
-  border-color:var(--line-hi);
-}
-.toolcard:hover::before{transform:translate3d(120%,0,0)}
+.toolcard:active{transform:scale(.99)}
 
 /* Corner registration ticks */
 .c-tick{position:absolute;width:8px;height:8px;pointer-events:none;opacity:.3;transition:opacity .15s var(--ease)}
@@ -170,8 +183,9 @@ body.light .toolcard::before{
   background:var(--surface);box-shadow:var(--bevel);overflow:hidden;
 }
 .grid.list-view .toolcard{
+  min-height:0;
   border-radius:0;border:0;border-bottom:1px solid var(--line);
-  background:transparent;box-shadow:none;contain-intrinsic-size:58px;
+  background:transparent;box-shadow:none;
 }
 .grid.list-view .toolcard::before,.grid.list-view .c-tick{display:none}
 .grid.list-view .toolcard:last-child{border-bottom:0}
@@ -197,17 +211,14 @@ body.light .toolcard::before{
 .empty strong{display:block;font-size:16px;margin-bottom:6px;color:var(--ink)}
 .empty p{margin:0 0 16px;color:var(--muted);font-size:13px}
 
-/* ── Dual-Pane Smoked-Glass Instrument Modal ───────────────────────────── */
+/* ── Dual-Pane Smoked-Glass Instrument Modal (fluid spring motion) ─────── */
 .modal{
   position:fixed;inset:0;z-index:110;
   display:flex;align-items:center;justify-content:center;
   padding:clamp(10px,2.5vw,28px);
-  background:rgba(4,4,6,.72);
+  background:rgba(4,4,6,.78);
   opacity:0;pointer-events:none;
-  transition:opacity .19s var(--ease);
-}
-@supports (backdrop-filter:blur(12px)){
-  .modal{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  transition:opacity .24s var(--ease-fluid);
 }
 .modal.open{opacity:1;pointer-events:auto}
 
@@ -216,18 +227,23 @@ body.light .toolcard::before{
   max-height:min(90vh,860px);
   display:flex;flex-direction:column;
   border-radius:24px;
-  background:var(--glass-strong);
+  background:rgba(14,14,19,.97);
   border:1px solid var(--line-2);
-  box-shadow:var(--bevel-hi),0 40px 100px -20px rgba(0,0,0,.9);
+  box-shadow:var(--bevel-hi),0 22px 54px -20px rgba(0,0,0,.85);
   overflow:hidden;
-  transform:translate3d(0,14px,0) scale(.975);
-  transition:transform .22s var(--ease);
+  transform:translate3d(0,18px,0) scale(.965);
+  transition:transform .34s var(--ease-fluid);
+  will-change:transform;
 }
-@supports (backdrop-filter:blur(22px)){
-  .dialog{backdrop-filter:blur(24px) saturate(110%);-webkit-backdrop-filter:blur(24px) saturate(110%)}
-}
+body.light .dialog{background:rgba(252,252,250,.98)}
 .modal.open .dialog{transform:translate3d(0,0,0) scale(1)}
 .dialog.is-expanded{width:min(1260px,100%);max-height:94vh}
+@media (hover:hover) and (pointer:fine){
+  @supports (backdrop-filter:blur(10px)){
+    .modal{background:rgba(4,4,6,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .dialog{background:var(--glass-strong);backdrop-filter:blur(16px) saturate(110%);-webkit-backdrop-filter:blur(16px) saturate(110%)}
+  }
+}
 
 .dialoghead{
   display:flex;align-items:center;gap:14px;
@@ -358,22 +374,27 @@ input[type="checkbox"]{accent-color:var(--ink);width:15px;height:15px}
   position:fixed;inset:0;z-index:130;
   display:flex;align-items:flex-start;justify-content:center;
   padding:min(11vh,88px) 14px 20px;
-  background:rgba(4,4,6,.72);
-  opacity:0;pointer-events:none;transition:opacity .17s var(--ease);
-}
-@supports (backdrop-filter:blur(12px)){
-  .dp-overlay{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  background:rgba(4,4,6,.78);
+  opacity:0;pointer-events:none;transition:opacity .22s var(--ease-fluid);
 }
 .dp-overlay.open{opacity:1;pointer-events:auto}
 .dp-dialog{
   width:min(640px,100%);max-height:76vh;
   display:flex;flex-direction:column;border-radius:22px;
-  background:var(--glass-strong);border:1px solid var(--line-2);
-  box-shadow:var(--bevel-hi),0 34px 86px -16px rgba(0,0,0,.9);
-  overflow:hidden;transform:translate3d(0,10px,0) scale(.98);
-  transition:transform .2s var(--ease);
+  background:rgba(14,14,19,.97);border:1px solid var(--line-2);
+  box-shadow:var(--bevel-hi),0 20px 50px -18px rgba(0,0,0,.85);
+  overflow:hidden;transform:translate3d(0,14px,0) scale(.965);
+  transition:transform .3s var(--ease-fluid);
+  will-change:transform;
 }
+body.light .dp-dialog{background:rgba(252,252,250,.98)}
 .dp-overlay.open .dp-dialog{transform:translate3d(0,0,0) scale(1)}
+@media (hover:hover) and (pointer:fine){
+  @supports (backdrop-filter:blur(10px)){
+    .dp-overlay{background:rgba(4,4,6,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .dp-dialog{background:var(--glass-strong);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  }
+}
 .dp-dialog-head{
   display:flex;align-items:center;justify-content:space-between;
   padding:14px 18px;border-bottom:1px solid var(--line);
@@ -465,19 +486,19 @@ input[type="checkbox"]{accent-color:var(--ink);width:15px;height:15px}
     bottom:calc(12px + env(safe-area-inset-bottom,0px));
     z-index:48;display:flex;align-items:center;justify-content:space-around;
     height:56px;padding:0 6px;border-radius:999px;
-    background:var(--glass-strong);border:1px solid var(--line-2);
-    box-shadow:var(--bevel-hi),0 18px 42px -12px rgba(0,0,0,.78);
+    background:rgba(14,14,19,.95);border:1px solid var(--line-2);
+    box-shadow:var(--bevel-hi),0 10px 24px -10px rgba(0,0,0,.72);
   }
-  @supports (backdrop-filter:blur(16px)){
-    .mobile-dock{backdrop-filter:blur(16px) saturate(110%);-webkit-backdrop-filter:blur(16px) saturate(110%)}
-  }
+  body.light .mobile-dock{background:rgba(252,252,250,.96)}
   .dock-btn{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:2px;flex:1;height:44px;border-radius:999px;
     color:var(--muted);font-size:10px;font-weight:550;
+    transition:color .18s var(--ease-fluid),background-color .18s var(--ease-fluid),transform .12s var(--ease-fluid);
   }
   .dock-btn svg{width:16px;height:16px}
   .dock-btn.active,.dock-btn:active{background:var(--chrome-soft-2);color:var(--ink)}
+  .dock-btn:active{transform:scale(.94)}
   .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 }
 
@@ -487,13 +508,5 @@ input[type="checkbox"]{accent-color:var(--ink);width:15px;height:15px}
     animation-iteration-count:1!important;
     transition-duration:.01ms!important;
     scroll-behavior:auto!important;
-  }
-}
-
-/* Keep modal blur lighter on low/mid mobile GPUs for smooth 60fps sheet slides */
-@media(max-width:760px){
-  @supports (backdrop-filter:blur(10px)){
-    .modal,.dp-overlay{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-    .dialog,.mobile-dock{backdrop-filter:blur(12px) saturate(108%);-webkit-backdrop-filter:blur(12px) saturate(108%)}
   }
 }

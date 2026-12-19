@@ -144,6 +144,42 @@
     }
   };
 
+  const triggerSwap = (el, cls = 'nk-swap') => {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  };
+  window.__nkTriggerSwap = triggerSwap;
+
+  // ── Sliding Fluid Glider Factory (GPU transform + width only) ───────────
+  const mountGlider = (container, btnSel, gliderCls) => {
+    if (!container) return () => {};
+    let glider = container.querySelector('.' + gliderCls);
+    if (!glider) {
+      glider = document.createElement('span');
+      glider.className = gliderCls;
+      glider.setAttribute('aria-hidden', 'true');
+      container.prepend(glider);
+    }
+    container.classList.add('has-glider');
+    const move = (instant = false) => {
+      const active = container.querySelector(btnSel + '.active');
+      if (!active) return;
+      if (instant) glider.style.transition = 'none';
+      glider.style.width = active.offsetWidth + 'px';
+      glider.style.transform = `translate3d(${active.offsetLeft}px,0,0)`;
+      if (instant) { void glider.offsetWidth; glider.style.transition = ''; }
+    };
+    requestAnimationFrame(() => move(true));
+    window.addEventListener('resize', () => move(true), { passive: true });
+    return () => requestAnimationFrame(() => move(false));
+  };
+
+  const syncWbGlider = mountGlider(document.querySelector('.wb-tabs'), '.wb-tab', 'wb-glider');
+  const syncCatGlider = mountGlider(document.querySelector('#categories'), '.category-tile', 'cat-glider');
+  window.__nkSyncCatGlider = syncCatGlider;
+
   const selectWbMode = (mode) => {
     const p = wbPresets[mode]; if (!p) return;
     wbMode = mode;
@@ -152,11 +188,13 @@
       b.classList.toggle('active', a);
       b.setAttribute('aria-selected', String(a));
     });
+    syncWbGlider();
     if ($('#wbInputLabel')) $('#wbInputLabel').textContent = p.label;
     if (wbRun) wbRun.textContent = p.action;
     if (wbInput) wbInput.value = mode === 'unix' ? String(Date.now()) : p.sample;
     if (wbExpand) wbExpand.dataset.dpTool = p.tool;
     runWorkbench();
+    triggerSwap(document.querySelector('.wb-body'), 'nk-fade');
   };
 
   document.querySelectorAll('.wb-tab').forEach((b) => b.addEventListener('click', () => selectWbMode(b.dataset.wb)));
@@ -165,20 +203,33 @@
   wbCopy?.addEventListener('click', () => { if (wbOut?.textContent) copyText(wbOut.textContent); });
   selectWbMode('json');
 
-  // ── Grid / List View Switcher ───────────────────────────────────────────
+  // ── Grid / List View Switcher (with fluid sliding glider + grid swap) ───
   const gridEl = $('#grid'), vGrid = $('#viewGrid'), vList = $('#viewList');
-  const setView = (mode) => {
+  const viewSwitchEl = document.querySelector('.view-switch');
+  let viewGlider = null;
+  if (viewSwitchEl) {
+    viewGlider = document.createElement('span');
+    viewGlider.className = 'view-glider';
+    viewGlider.setAttribute('aria-hidden', 'true');
+    viewSwitchEl.prepend(viewGlider);
+    viewSwitchEl.classList.add('has-glider');
+  }
+  const setView = (mode, animate = true) => {
     const isList = mode === 'list';
     gridEl?.classList.toggle('list-view', isList);
     vGrid?.classList.toggle('active', !isList);
     vGrid?.setAttribute('aria-pressed', String(!isList));
     vList?.classList.toggle('active', isList);
     vList?.setAttribute('aria-pressed', String(isList));
+    if (viewGlider) {
+      viewGlider.style.transform = `translate3d(${isList ? 30 : 0}px,0,0)`;
+    }
+    if (animate) triggerSwap(gridEl, 'nk-swap');
     safeWrite('devpocket-view', mode);
   };
-  setView(safeRead('devpocket-view', 'grid') === 'list' ? 'list' : 'grid');
-  vGrid?.addEventListener('click', () => setView('grid'));
-  vList?.addEventListener('click', () => setView('list'));
+  setView(safeRead('devpocket-view', 'grid') === 'list' ? 'list' : 'grid', false);
+  vGrid?.addEventListener('click', () => setView('grid', true));
+  vList?.addEventListener('click', () => setView('list', true));
 
   // ── Clickable Category Telemetry Bar Matrix ─────────────────────────────
   const buildCatMatrix = () => {
@@ -201,6 +252,7 @@
     document.querySelectorAll('[data-matrix-cat]').forEach((b) => {
       b.classList.toggle('active', b.dataset.matrixCat === activeCat);
     });
+    syncCatGlider();
   };
   window.__dpSyncMatrix = syncMatrix;
   buildCatMatrix();
@@ -504,7 +556,18 @@
   window.addEventListener('storage', () => { renderDesk(); renderHeroSpotlight(); updateFavBadge(); });
 
   
-  // ── 60fps Scroll Guard: pause hero reticle & marquee when off-screen ──
+  // ── 60fps Scroll Guard: pause ambient animations during active scroll ───
+  let scrollTimer = 0;
+  window.addEventListener('scroll', () => {
+    if (!scrollTimer) document.body.classList.add('is-scrolling');
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      scrollTimer = 0;
+      document.body.classList.remove('is-scrolling');
+    }, 120);
+  }, { passive: true });
+
+  // Also pause hero reticle & marquee when scrolled off-screen
   if ('IntersectionObserver' in window) {
     const heroDeck = document.querySelector('.hero-deck');
     if (heroDeck) {
