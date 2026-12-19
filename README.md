@@ -1,107 +1,46 @@
 # DevPocket
 
-**A lightweight, offline-first developer toolkit by Nova Slayer.**
+**150 precision, offline-first developer instruments inside a monochrome smoked-glass workstation.**
 
-DevPocket brings useful developer utilities into one simple interface. It is designed to run locally in a browser, with an Android APK distributed through GitHub Releases.
+Built by **Nova Slayer (Chandan Kumar)**.
 
-> **Status:** Active development  
-> **Creator:** Chandan Kumar · Nova Slayer
+- **Live Web App:** https://devpocket.web.app
+- **Android APK:** [GitHub Releases](../../releases)
 
-## Features
+## Architecture
 
-- 150 developer tools in one interface
-- Organized navigation for easier tool discovery
-- Responsive layout for mobile and desktop
-- Lightweight interface and smooth interactions
-- Offline support for tools that run locally
-- Web version distributed as a standalone HTML file
-- Android APK distribution through GitHub Releases
-
-**Offline note:** Local tools can work without an internet connection. Tools that rely on external APIs, remote services, or online resources require internet access.
-
-## Download and use
-
-### Web version
-
-1. Download the standalone HTML file from the repository.
-2. Open it in a modern browser.
-3. Use locally supported tools without hosting a server.
-
-### Android APK
-
-Get the latest APK from **[GitHub Releases](../../releases)**.
-
-1. Open the latest release.
-2. Download the APK asset.
-3. Install it on your Android device. You may need to allow installation from your browser or file manager.
-
-Only install APKs published in this repository's official Releases.
-
-## Suggested repository structure
+Clean modular multi-file structure with zero build step and zero runtime dependencies:
 
 ```text
 DevPocket/
-├── README.md
+├── index.html                    # Semantic shell, workstation hero & dual-pane modal
+├── manifest.json                 # PWA web app manifest
+├── sw.js                         # Offline-first service worker
+├── firebase.json                 # Firebase Hosting config & cache headers
+├── assets/
+│   ├── css/
+│   │   ├── tokens.css            # Monochrome chrome palette, bevels & canvas textures
+│   │   ├── layout.css            # Floating nav, hero workbench, marquee & bento matrix
+│   │   └── components.css        # Instrument cards, ledger view, modal & command palette
+│   ├── js/
+│   │   ├── tools-data.js         # Complete 150-instrument catalog
+│   │   ├── tools-engine.js       # Client-side execution engine
+│   │   └── app.js                # Live mini-workbench, telemetry, overlays & SW register
+│   └── icons/
+│       └── favicon.svg           # Monochrome DP emblem
 ├── LICENSE
-├── .gitignore
-├── web/
-│   └── DevPocket_NovaSlayer_150Tools_Navigation.html
-├── android/
-│   └── README.md
-└── assets/
-    ├── screenshots/
-    └── branding/
+└── README.md
 ```
 
-- `web/` — standalone HTML version
-- `android/` — Android wrapper/source project, if published
-- `assets/screenshots/` — screenshots for documentation
-- `assets/branding/` — logo and project artwork
+## Highlights
 
-If you are publishing only the APK and not the Android source, omit the `android/` folder until you have source files to include.
+- **150 local-first tools** across 9 disciplines (`Web`, `Convert`, `Format`, `Text`, `Encode`, `Generate`, `Design`, `Security`, `Utility`)
+- **Live Interactive Hero Workbench** (`JSON`, `Base64`, `UUID v4`, `Text Stats`, `Unix Time`)
+- **Clickable Distribution Matrix**, **Grid ↔ Ledger List view**, **Dual-Pane Tool Modal** with sibling quick-switcher & wide mode
+- **Keyboard-first workflow**: `/` to search, `⌘K` / `Ctrl+K` for Command Palette, `Esc` to close
+- **Locked 60fps**: zero canvas particle loops, `backdrop-filter` strictly on floating chrome/overlays, `content-visibility: auto` on cards, GPU-only `transform`/`opacity` transitions
+- **Local privacy**: favorites, recent tools, custom collections, and copy history stay inside `localStorage`
 
-## Releases and versioning
+## License
 
-Use GitHub Releases for stable APK builds.
-
-Suggested version format:
-
-- `v1.0.0` — first stable release
-- `v1.0.1` — patch or bug-fix release
-- `v1.1.0` — backward-compatible feature release
-- `v2.0.0` — major update
-
-Each release should include the version, release date, APK asset, changes, known issues, and minimum Android version (if applicable).
-
-**Example release title:** `DevPocket v1.0.0`
-
-## Security and privacy
-
-- DevPocket is designed to process data locally wherever possible.
-- Avoid entering sensitive information unless you understand how the selected tool handles it.
-- Tools that connect to third-party services may send data to those services.
-- Review Android permissions before installing.
-- Report security issues privately to the maintainer.
-
-## Contributing
-
-Bug reports, feature suggestions, and contributions are welcome.
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Make and test your changes.
-4. Open a pull request with a clear description.
-
-For bug reports, include your device/OS, browser or Android version, reproduction steps, expected and actual behavior, and screenshots/logs when useful.
-
-## Contact
-
-- **Creator:** Chandan Kumar · Nova Slayer
-- **Email:** chandansharma35831@gmail.com
-- **Discord:** https://discord.gg/VTU9XYJeqR
-
-## Credits
-
-Made with ❤️ by **Nova Slayer (Chandan Kumar)**.
-
-If you find DevPocket useful, consider starring the repository ⭐
+MIT — see [LICENSE](LICENSE).
