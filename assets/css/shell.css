@@ -277,8 +277,10 @@ body.modal-open .os-shell{
 
 /* Pinned / Quick-launch horizontal snap strip */
 .shelf-row{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:var(--gap-grid);
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap-grid);
 }
+@media(max-width:960px){.shelf-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.shelf-row{grid-template-columns:1fr}}
 .shelf-card{
   display:flex;align-items:center;gap:12px;padding:13px 14px;
   border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);

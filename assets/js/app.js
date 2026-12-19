@@ -464,7 +464,7 @@
 
   // ── Category metadata for Home Bento ────────────────────────────────────
   const catMeta = [
-    { id: 'Web', icon: '⌘', desc: 'HTML, CSS, headers, SEO, snippets, fetch & DevOps starters.', span: true },
+    { id: 'Web', icon: '⌘', desc: 'HTML, CSS, headers, SEO, snippets, fetch & DevOps starters.' },
     { id: 'Format', icon: '{}', desc: 'Prettify, validate and minify JSON, SQL, XML, YAML & more.' },
     { id: 'Convert', icon: '⇄', desc: 'CSV, JSON, YAML, number bases, units, dates & SemVer.' },
     { id: 'Text', icon: 'Aa', desc: 'Case, slug, diff, dedupe, stats, markdown & cleanup.' },
@@ -492,7 +492,7 @@
       shelfEl.innerHTML = shelfTools.map((t) =>
         `<button class="shelf-card" type="button" data-dp-tool="${esc(t.id)}">` +
         `<span class="shelf-icon" aria-hidden="true">${esc(t.icon)}</span>` +
-        `<span class="shelf-copy"><strong>${esc(t.name)}</strong><span>${esc(t.cat)} · ${esc(t.tag)}</span></span>` +
+        `<span class="shelf-copy"><strong>${esc(t.name)}</strong><span>${t.cat.toLowerCase() === t.tag.toLowerCase() ? esc(t.cat) : `${esc(t.cat)} · ${esc(t.tag)}`}</span></span>` +
         `</button>`
       ).join('');
     }
