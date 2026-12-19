@@ -27,9 +27,9 @@ try{
   r.setAttribute('data-radius',g('radius','crisp'));
 }catch(e){}
 </script>
-<link rel="stylesheet" href="./assets/css/tokens.css?v=5">
-<link rel="stylesheet" href="./assets/css/shell.css?v=5">
-<link rel="stylesheet" href="./assets/css/studio.css?v=5">
+<link rel="stylesheet" href="./assets/css/tokens.css?v=6">
+<link rel="stylesheet" href="./assets/css/shell.css?v=6">
+<link rel="stylesheet" href="./assets/css/studio.css?v=6">
 <title>NullKit — Developer Instrument OS</title>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"NullKit","url":"https://nullkit.web.app/","description":"150 browser-based developer utilities inside a tactile, offline-first workspace.","applicationCategory":"DeveloperApplication","operatingSystem":"Any modern web browser","author":{"@type":"Person","name":"Nova Slayer"}}</script>
 </head>
@@ -387,8 +387,22 @@ try{
   </div>
 </div>
 
-<!-- Mobile Bottom Tab Bar -->
-<nav class="mobile-bar" aria-label="Mobile navigation">
+<!-- Persistent Floating Mini-Tool Bar (Morph Anchor!) -->
+<div class="mini-tool-bar" id="miniToolBar" aria-label="Last active instrument">
+  <button class="mtb-launch" type="button" id="mtbLaunch">
+    <span class="mtb-ico" id="mtbIcon" aria-hidden="true">{}</span>
+    <span class="mtb-copy">
+      <strong id="mtbName">JSON Formatter</strong>
+      <span id="mtbMeta">Format · Tap to expand</span>
+    </span>
+  </button>
+  <button class="mtb-open-btn" type="button" id="mtbOpenBtn">Open</button>
+  <button class="mtb-btn" type="button" id="mtbDismiss" aria-label="Dismiss mini bar">×</button>
+</div>
+
+<!-- Mobile Floating Pill Tab Bar (with Liquid Sliding Glider) -->
+<nav class="mobile-bar" id="mobileBar" aria-label="Mobile navigation">
+  <span class="mbar-glider" id="mbarGlider" aria-hidden="true"></span>
   <button class="mbar-btn active" type="button" data-nk-view="home">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
     <span>Home</span>
@@ -413,8 +427,9 @@ try{
 
 <!-- Full-Height Dual-Pane Instrument Studio Sheet -->
 <div class="modal" id="modal">
-  <section aria-describedby="toolBody" aria-labelledby="modalTitle" aria-modal="true" class="dialog" role="dialog" tabindex="-1">
-    <div class="dialoghead">
+  <section aria-describedby="toolBody" aria-labelledby="modalTitle" aria-modal="true" class="dialog" id="dialogSheet" role="dialog" tabindex="-1">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="dialoghead" id="dialogDragHead">
       <span class="modal-icon" id="modalIcon" aria-hidden="true">{}</span>
       <div class="modal-head-copy">
         <div class="modal-title-row">
@@ -443,8 +458,8 @@ try{
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="./assets/js/tools-data.js?v=5"></script>
-<script src="./assets/js/tools-engine.js?v=5"></script>
-<script src="./assets/js/app.js?v=5"></script>
+<script src="./assets/js/tools-data.js?v=6"></script>
+<script src="./assets/js/tools-engine.js?v=6"></script>
+<script src="./assets/js/app.js?v=6"></script>
 </body>
 </html>

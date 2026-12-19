@@ -158,7 +158,21 @@
     toast(`Corners: ${b.dataset.prefRadius}`);
   }));
 
-  // ── Multi-View SPA Router ───────────────────────────────────────────────
+  const mbarGlider = $('#mbarGlider');
+  const syncMobileGlider = (instant = false) => {
+    if (!mbarGlider) return;
+    const bar = $('#mobileBar');
+    if (!bar || getComputedStyle(bar).display === 'none') return;
+    const active = bar.querySelector('.mbar-btn.active');
+    if (!active) { mbarGlider.style.opacity = '0'; return; }
+    mbarGlider.style.opacity = '1';
+    if (instant) mbarGlider.style.transition = 'none';
+    mbarGlider.style.width = active.offsetWidth + 'px';
+    mbarGlider.style.transform = `translate3d(${active.offsetLeft}px,0,0)`;
+    if (instant) { void mbarGlider.offsetWidth; mbarGlider.style.transition = ''; }
+  };
+
+  // ── Multi-View SPA Router (with directional native-app slide transitions!) ─
   const viewNames = {
     home: 'Home',
     tools: 'Tools',
@@ -167,16 +181,23 @@
     log: 'Activity Log',
     prefs: 'Settings'
   };
+  const viewOrder = ['home', 'tools', 'saved', 'sets', 'log', 'prefs'];
   let currentView = 'home';
 
   const switchView = (name, skipScroll = false) => {
     if (!viewNames[name]) name = 'home';
+    const prevIdx = viewOrder.indexOf(currentView);
+    const nextIdx = viewOrder.indexOf(name);
+    const dirCls = nextIdx >= prevIdx ? 'nk-dir-right' : 'nk-dir-left';
     currentView = name;
-    $$('.app-view').forEach((v) => v.classList.remove('active'));
+    $$('.app-view').forEach((v) => {
+      v.classList.remove('active', 'nk-dir-right', 'nk-dir-left', 'nk-view-in');
+    });
     const target = $('#view-' + name);
     if (target) {
       target.classList.add('active');
-      triggerAnim(target, 'nk-view-in');
+      if (prevIdx !== nextIdx) triggerAnim(target, dirCls);
+      else triggerAnim(target, 'nk-view-in');
     }
     $$('[data-nk-view]').forEach((b) => {
       const a = b.dataset.nkView === name;
@@ -187,6 +208,7 @@
     const crumb = $('#topCrumb');
     if (crumb) crumb.textContent = viewNames[name];
     syncRailGlider();
+    syncMobileGlider();
     if (name === 'home') renderHome();
     if (name === 'tools') syncCatGlider(true);
     if (name === 'saved') renderSavedView();
@@ -877,10 +899,199 @@
     if (b) { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); }
   });
 
+  // ── FLIP Shared-Element Morph + Mini-Tool Bar + Swipe-Down Dismiss ──────
+  const modalEl = $('#modal'), dialogEl = $('#dialogSheet');
+  const miniBar = $('#miniToolBar'), mtbIcon = $('#mtbIcon'), mtbName = $('#mtbName'), mtbMeta = $('#mtbMeta');
+  let activeMiniTool = null;
+  let lastOriginRect = null;
+  let morphBusy = false;
+
+  // Capture exact screen rect of ANY clicked tool trigger before openTool runs
+  document.addEventListener('pointerdown', (e) => {
+    const trig = e.target.closest('[data-tool], [data-dp-tool], .shelf-card, .mini-row, .mtb-launch, .mtb-open-btn, .spot-launch');
+    if (!trig) return;
+    const card = trig.closest('.toolcard, .mini-tool-bar, .shelf-card, .ss-res-card') || trig;
+    const r = card.getBoundingClientRect();
+    if (r.width > 12 && r.height > 12) {
+      lastOriginRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    }
+  }, { passive: true, capture: true });
+
+  const setActiveMiniTool = (tool) => {
+    if (!tool || !miniBar) return;
+    activeMiniTool = tool;
+    if (mtbIcon) mtbIcon.textContent = tool.icon;
+    if (mtbName) mtbName.textContent = tool.name;
+    if (mtbMeta) mtbMeta.textContent = `${tool.cat} · Tap to expand`;
+    miniBar.dataset.miniTool = tool.id;
+    miniBar.classList.add('show');
+  };
+  window.__nkSetActiveMiniTool = setActiveMiniTool;
+
+  const findTargetRectForTool = (toolId) => {
+    // 1. Prefer the exact visible card/tile if inside viewport
+    if (toolId) {
+      const candidates = [...document.querySelectorAll(`[data-tool="${toolId}"], [data-dp-tool="${toolId}"]`)];
+      for (const el of candidates) {
+        if (el.closest('#modal') || el.closest('.dp-overlay')) continue;
+        const box = el.closest('.toolcard, .shelf-card') || el;
+        const r = box.getBoundingClientRect();
+        if (r.width > 20 && r.height > 20 && r.bottom > 0 && r.top < window.innerHeight) {
+          return r;
+        }
+      }
+    }
+    // 2. Otherwise morph cleanly into the floating Mini-Tool Bar!
+    if (miniBar && miniBar.classList.contains('show')) {
+      const r = miniBar.getBoundingClientRect();
+      if (r.width > 20 && r.height > 20) return r;
+    }
+    return lastOriginRect;
+  };
+
+  window.__nkMorphOpen = () => {
+    if (!modalEl || !dialogEl) return;
+    morphBusy = true;
+    miniBar?.classList.add('is-hidden-for-modal');
+    dialogEl.classList.remove('is-closing', 'is-morphing', 'is-dragging');
+    dialogEl.style.transform = '';
+    dialogEl.style.opacity = '';
+    dialogEl.style.borderRadius = '';
+
+    // Show modal temporarily to measure exact final dialog rect
+    modalEl.classList.add('open');
+    const finalRect = dialogEl.getBoundingClientRect();
+    const origin = lastOriginRect;
+
+    if (origin && finalRect.width > 0 && finalRect.height > 0 && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      const dx = origin.left - finalRect.left;
+      const dy = origin.top - finalRect.top;
+      const sx = Math.max(0.14, Math.min(1, origin.width / finalRect.width));
+      const sy = Math.max(0.08, Math.min(1, origin.height / finalRect.height));
+      dialogEl.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`;
+      dialogEl.style.borderRadius = '24px';
+      dialogEl.style.opacity = '0.9';
+      void dialogEl.offsetWidth;
+      dialogEl.classList.add('is-morphing');
+      requestAnimationFrame(() => {
+        dialogEl.style.transform = 'translate3d(0,0,0) scale(1,1)';
+        dialogEl.style.borderRadius = '';
+        dialogEl.style.opacity = '1';
+      });
+      setTimeout(() => {
+        dialogEl.classList.remove('is-morphing');
+        dialogEl.style.transform = '';
+        dialogEl.style.opacity = '';
+        morphBusy = false;
+      }, 440);
+    } else {
+      morphBusy = false;
+    }
+  };
+
+  window.__nkMorphClose = (finishCb) => {
+    if (!modalEl || !dialogEl) { finishCb?.(); return; }
+    if (morphBusy) { /* allow responsive close */ }
+    morphBusy = true;
+    const toolId = activeMiniTool?.id || '';
+    const targetRect = findTargetRectForTool(toolId);
+    const finalRect = dialogEl.getBoundingClientRect();
+    miniBar?.classList.remove('is-hidden-for-modal');
+
+    if (targetRect && finalRect.width > 0 && finalRect.height > 0 && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      const dx = targetRect.left - finalRect.left;
+      const dy = targetRect.top - finalRect.top;
+      const sx = Math.max(0.12, Math.min(1, targetRect.width / finalRect.width));
+      const sy = Math.max(0.07, Math.min(1, targetRect.height / finalRect.height));
+      dialogEl.classList.remove('is-morphing', 'is-dragging');
+      void dialogEl.offsetWidth;
+      dialogEl.classList.add('is-closing');
+      modalEl.style.opacity = '0';
+      dialogEl.style.transform = `translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`;
+      dialogEl.style.borderRadius = '24px';
+      dialogEl.style.opacity = '0.35';
+      setTimeout(() => {
+        modalEl.style.opacity = '';
+        dialogEl.classList.remove('is-closing');
+        dialogEl.style.transform = '';
+        dialogEl.style.borderRadius = '';
+        dialogEl.style.opacity = '';
+        morphBusy = false;
+        finishCb?.();
+      }, 330);
+    } else {
+      morphBusy = false;
+      finishCb?.();
+    }
+  };
+
+  // Interactive 1:1 Swipe-Down to Dismiss Sheet (mobile touch physics like Apple Music!)
+  const dragHead = $('#dialogDragHead'), grabHandle = document.querySelector('.sheet-grab');
+  let dragStartY = 0, dragY = 0, dragStartT = 0, isDragging = false;
+  const startDrag = (e) => {
+    if (window.innerWidth > 820 || !modalEl?.classList.contains('open')) return;
+    if (e.target.closest('button')) return;
+    isDragging = true;
+    dragStartY = e.touches[0].clientY;
+    dragY = 0;
+    dragStartT = performance.now();
+    dialogEl?.classList.add('is-dragging');
+  };
+  const moveDrag = (e) => {
+    if (!isDragging || !dialogEl || !modalEl) return;
+    const raw = e.touches[0].clientY - dragStartY;
+    dragY = raw > 0 ? raw : raw * 0.2;
+    const progress = Math.min(1, Math.max(0, dragY / 360));
+    const sc = 1 - progress * 0.14;
+    const rad = Math.round(26 + progress * 14);
+    dialogEl.style.transform = `translate3d(0,${dragY}px,0) scale(${sc})`;
+    dialogEl.style.borderRadius = `${rad}px ${rad}px ${Math.round(progress * 26)}px ${Math.round(progress * 26)}px`;
+    modalEl.style.opacity = String(1 - progress * 0.65);
+  };
+  const endDrag = () => {
+    if (!isDragging || !dialogEl || !modalEl) return;
+    isDragging = false;
+    dialogEl.classList.remove('is-dragging');
+    const vel = dragY / Math.max(1, performance.now() - dragStartT);
+    if (dragY > 95 || vel > 0.55) {
+      $('#close')?.click();
+    } else {
+      dialogEl.classList.add('is-morphing');
+      dialogEl.style.transform = 'translate3d(0,0,0) scale(1)';
+      dialogEl.style.borderRadius = '';
+      modalEl.style.opacity = '';
+      setTimeout(() => {
+        dialogEl.classList.remove('is-morphing');
+        dialogEl.style.transform = '';
+      }, 360);
+    }
+  };
+  [dragHead, grabHandle].forEach((el) => {
+    el?.addEventListener('touchstart', startDrag, { passive: true });
+    el?.addEventListener('touchmove', moveDrag, { passive: true });
+    el?.addEventListener('touchend', endDrag, { passive: true });
+    el?.addEventListener('touchcancel', endDrag, { passive: true });
+  });
+
+  // Mini-Tool Bar buttons
+  const openFromMini = () => {
+    if (!activeMiniTool) return;
+    lastOriginRect = miniBar.getBoundingClientRect();
+    window.__dpOpenTool?.(activeMiniTool.id);
+  };
+  $('#mtbLaunch')?.addEventListener('click', openFromMini);
+  $('#mtbOpenBtn')?.addEventListener('click', openFromMini);
+  $('#mtbDismiss')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    miniBar?.classList.remove('show');
+    activeMiniTool = null;
+  });
+
   // Initial render
   renderHome();
   syncRailGlider(true);
-  window.addEventListener('resize', () => syncRailGlider(true), { passive: true });
+  syncMobileGlider(true);
+  window.addEventListener('resize', () => { syncRailGlider(true); syncMobileGlider(true); }, { passive: true });
   window.addEventListener('storage', () => { updateStats(); if (currentView === 'home') renderHome(); });
 
   // Service worker: relative scope (works on Firebase AND GitHub Pages) + auto-reload on version bump
