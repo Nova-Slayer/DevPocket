@@ -615,7 +615,7 @@
     gridEl?.classList.toggle('list-view', mode === 'list');
     $$('[data-layout]').forEach((b) => b.classList.toggle('active', b.dataset.layout === mode));
     const idx = layoutOrder.indexOf(mode);
-    if (viewGlider) viewGlider.style.transform = `translate3d(${idx * 30}px,0,0)`;
+    if (viewGlider) viewGlider.style.transform = `translate3d(calc(${idx} * var(--v-step, 30px)),0,0)`;
     if (mode !== 'matrix') inspector?.classList.remove('show');
     else if (window.innerWidth > 820) {
       const first = catalog()[0];

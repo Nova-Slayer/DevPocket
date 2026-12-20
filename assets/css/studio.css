@@ -40,6 +40,7 @@
 
 /* Exact-fit 4-way view mode switcher (zero wrap, dead-center gliding pill!) */
 .view-switch{
+  --v-step:30px;
   position:relative;display:inline-flex;align-items:center;padding:3px;gap:2px;
   width:124px;height:34px;margin-left:auto;flex:0 0 124px;
   border-radius:var(--r-pill);border:1px solid var(--line);background:var(--recess);
@@ -582,7 +583,7 @@ input[type="checkbox"]{accent-color:var(--ink);width:15px;height:15px}
   .control-button{padding:0 10px;font-size:11.5px}
   .sort-label{padding:0 8px}
   .sort-label select{font-size:11.5px}
-  .view-switch{width:116px;flex:0 0 116px;padding:2px}
+  .view-switch{--v-step:28px;width:116px;flex:0 0 116px;padding:2px}
   .view-btn{width:26px;height:26px;flex:0 0 26px}
   .view-glider{top:2px;left:2px;width:26px;height:26px}
 }
