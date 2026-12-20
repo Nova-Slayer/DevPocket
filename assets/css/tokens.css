@@ -16,12 +16,13 @@
   --gap-grid:9px;
   --row-h:44px;
 
-  /* Default radius: crisp */
+  /* Default radius: crisp + modern pill controls */
   --r-xs:5px;
   --r-sm:8px;
   --r-md:11px;
   --r-lg:14px;
   --r-xl:18px;
+  --r-pill:999px;
 
   /* Shell dimensions */
   --rail-w:68px;
@@ -34,8 +35,8 @@ html[data-density="compact"]{--pad-card:10px;--pad-page:14px;--gap-grid:7px;--ro
 html[data-density="roomy"]{--pad-card:18px;--pad-page:26px;--gap-grid:13px;--row-h:52px}
 
 /* Corner presets */
-html[data-radius="sharp"]{--r-xs:2px;--r-sm:4px;--r-md:6px;--r-lg:8px;--r-xl:10px}
-html[data-radius="soft"]{--r-xs:8px;--r-sm:12px;--r-md:17px;--r-lg:22px;--r-xl:28px}
+html[data-radius="sharp"]{--r-xs:2px;--r-sm:4px;--r-md:6px;--r-lg:8px;--r-xl:10px;--r-pill:4px}
+html[data-radius="soft"]{--r-xs:8px;--r-sm:12px;--r-md:17px;--r-lg:22px;--r-xl:28px;--r-pill:999px}
 
 /* ── Dark Mode Base + Surface Tones ────────────────────────────────────── */
 html[data-mode="dark"],:root{
@@ -223,7 +224,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{
 ::selection{background:var(--accent);color:var(--accent-ink)}
 .skip-link{
   position:fixed;top:-64px;left:16px;z-index:300;
-  padding:9px 14px;border-radius:var(--r-sm);
+  padding:9px 16px;border-radius:var(--r-pill);
   background:var(--accent);color:var(--accent-ink);font-weight:700;
 }
 .skip-link:focus{top:14px}

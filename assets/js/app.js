@@ -63,30 +63,8 @@
   };
   window.__nkTriggerSwap = (el) => triggerAnim(el, 'nk-fade-in');
 
-  // ── GPU-Only Sliding Glider Factory (translate3d + scaleX, ZERO width anim!) ──
-  const mountHorizontalGlider = (container, btnSel, gliderCls) => {
-    if (!container) return () => {};
-    let glider = container.querySelector('.' + gliderCls);
-    if (!glider) {
-      glider = document.createElement('span');
-      glider.className = gliderCls;
-      glider.setAttribute('aria-hidden', 'true');
-      container.prepend(glider);
-    }
-    container.classList.add('has-glider');
-    const move = (instant = false) => {
-      const active = container.querySelector(btnSel + '.active');
-      if (!active) return;
-      if (instant) glider.style.transition = 'none';
-      glider.style.transform = `translate3d(${active.offsetLeft}px,0,0) scaleX(${Math.max(1, active.offsetWidth)})`;
-      if (instant) requestAnimationFrame(() => { glider.style.transition = ''; });
-    };
-    requestAnimationFrame(() => move(true));
-    window.addEventListener('resize', () => move(true), { passive: true });
-    return (instant = false) => requestAnimationFrame(() => move(instant));
-  };
-
-  const syncCatGlider = mountHorizontalGlider($('#categories'), '.category-tile', 'cat-glider');
+  // Pill category chips highlight directly on GPU (no clipped bottom bar glider)
+  const syncCatGlider = () => {};
   window.__nkSyncCatGlider = syncCatGlider;
 
   const railGlider = $('#railGlider');
