@@ -362,7 +362,14 @@
   margin:2px 0 0;font-size:12px;color:var(--dim);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.modal-tools-bar{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.modal-tools-bar{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.modal-out-meta{
+  font-family:var(--font-mono);font-size:9.5px;color:var(--dim);
+  padding:0 7px;height:24px;border-radius:99px;
+  border:1px solid var(--line);background:var(--recess);
+  display:inline-flex;align-items:center;white-space:nowrap;
+}
+.modal-out-meta:empty{display:none}
 .m-act-btn{
   height:32px;padding:0 10px;border-radius:var(--r-sm);
   border:1px solid var(--line);background:var(--surface);
@@ -519,6 +526,34 @@ input[type="checkbox"]{accent-color:var(--ink);width:15px;height:15px}
 .dp-check:hover{background:var(--accent-soft)}
 .dp-error{font-size:12px;color:var(--ink);font-weight:600;min-height:16px}
 .dp-empty{font-size:12.5px;color:var(--dim)}
+
+.dp-kbd-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 14px;border-top:1px solid var(--line);background:var(--bg-rail);
+  font-family:var(--font-mono);font-size:9.5px;color:var(--dim);
+}
+.dp-section-lbl{
+  font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dim);padding:6px 10px 3px;
+}
+
+/* Smooth GPU Scroll-to-Top Floating Pill */
+.scroll-top-btn{
+  position:fixed;right:18px;bottom:20px;z-index:46;
+  width:36px;height:36px;border-radius:999px;
+  display:grid;place-items:center;
+  background:var(--surface-2);border:1px solid var(--line-2);
+  color:var(--ink);font-size:15px;font-weight:700;
+  box-shadow:var(--sheen),0 10px 24px -10px rgba(0,0,0,.6);
+  opacity:0;pointer-events:none;transform:translate3d(0,12px,0) scale(.9);
+  transition:opacity .2s var(--fluid),transform .22s var(--fluid),border-color .14s var(--ease);
+}
+.scroll-top-btn.show{opacity:1;pointer-events:auto;transform:translate3d(0,0,0) scale(1)}
+.scroll-top-btn:hover{border-color:var(--line-hi)}
+.scroll-top-btn:active{transform:scale(.92)}
+@media(max-width:820px){
+  .scroll-top-btn{bottom:calc(74px + env(safe-area-inset-bottom,0px));right:14px}
+}
 
 /* Toast */
 .toast{

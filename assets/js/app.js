@@ -697,6 +697,74 @@
     const id = $('#modalFavBtn')?.dataset.modalFav;
     openSetModal('', id ? [id] : []);
   });
+  $('#modalShareBtn')?.addEventListener('click', () => {
+    const id = $('#modalFavBtn')?.dataset.modalFav || activeMiniTool?.id;
+    if (!id) return;
+    const url = `${location.origin}${location.pathname}?tool=${encodeURIComponent(id)}`;
+    copyText(url);
+    toast('Direct tool link copied');
+  });
+  $('#modalDownloadBtn')?.addEventListener('click', () => {
+    const res = $('#result');
+    const txt = res?.dataset.copyText || res?.textContent || '';
+    if (!txt.trim()) { toast('Run the tool to generate output first'); return; }
+    const id = $('#modalFavBtn')?.dataset.modalFav || 'output';
+    const isJson = (txt.trim().startsWith('{') || txt.trim().startsWith('['));
+    const blob = new Blob([txt], { type: isJson ? 'application/json' : 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `nullkit-${id}.${isJson ? 'json' : 'txt'}`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`Downloaded nullkit-${id}.${isJson ? 'json' : 'txt'}`);
+  });
+
+  // ── Curated 1-Tap Workflows + Random Tool + Scroll-to-Top Pill ──────────
+  const workflowDefs = {
+    api: { name: 'API Debug Kit', ids: ['json', 'jwt', 'query', 'httpheaders', 'fetchsnippet', 'curlbuilder'] },
+    sec: { name: 'Security Audit', ids: ['hash', 'password', 'jwt', 'ipcalc', 'uuid', 'bcryptcost'] },
+    css: { name: 'CSS Studio', ids: ['color', 'contrast', 'cssclamp', 'cssshadow', 'cssmin', 'aspect'] },
+    text: { name: 'Text Cleanup', ids: ['diff', 'dedupe', 'slug', 'case', 'text', 'markdown'] }
+  };
+  const openWorkflowKit = (key) => {
+    const wf = workflowDefs[key]; if (!wf) return;
+    const all = catalog();
+    const items = wf.ids.map((id) => all.find((t) => t.id === id)).filter(Boolean);
+    const o = makeOverlay('dpWorkflowKit', wf.name);
+    const c = o.querySelector('.dp-dialog-content');
+    c.innerHTML = `<div class="dp-list">${items.map((t) =>
+      `<button class="dp-item" type="button" data-dp-tool="${esc(t.id)}"><span>${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`
+    ).join('')}</div><div class="actions" style="justify-content:flex-end;padding-top:6px"><button class="btn sm primary" type="button" id="wfSaveSetBtn">Save as Collection</button></div>`;
+    c.querySelector('#wfSaveSetBtn')?.addEventListener('click', () => {
+      collections[wf.name] = items.map((t) => t.id);
+      safeWrite('dp-custom-collections', collections);
+      markDirty(); updateStats();
+      closeOverlay(o);
+      toast(`Saved "${wf.name}" to Sets`);
+    });
+  };
+  $$('[data-wf]').forEach((b) => b.addEventListener('click', () => openWorkflowKit(b.dataset.wf)));
+
+  $('#surpriseToolBtn')?.addEventListener('click', () => {
+    const all = catalog(); if (!all.length) return;
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    const pick = all[arr[0] % all.length];
+    if (pick) window.__dpOpenTool?.(pick.id);
+  });
+
+  // Boolean-guarded passive Scroll-to-Top pill (zero per-frame DOM writes!)
+  const scrollBtn = $('#scrollTopBtn');
+  let scrollShown = false;
+  window.addEventListener('scroll', () => {
+    const shouldShow = window.scrollY > 480;
+    if (shouldShow !== scrollShown) {
+      scrollShown = shouldShow;
+      scrollBtn?.classList.toggle('show', shouldShow);
+    }
+  }, { passive: true });
+  scrollBtn?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  });
 
   // ── Secondary Overlays: Spotlight ⌘K & Set Editor ───────────────────────
   const closeOverlay = (o) => { if (o) o.classList.remove('open'); };
@@ -729,8 +797,8 @@
       { label: 'Toggle Dark / Light mode', meta: 'Theme', fn: () => window.__nkToggleTheme() },
       { label: 'Create new Collection', meta: 'Action', fn: () => openSetModal() }
     ];
-    c.innerHTML = `<input class="nk-input" id="dpPaletteSearch" placeholder="Jump to any view, command, or 150 instruments…" autocomplete="off"><div class="dp-list" id="dpPaletteList"></div>`;
-    const inp = c.querySelector('#dpPaletteSearch'), list = c.querySelector('#dpPaletteList');
+    c.innerHTML = `<input class="nk-input" id="dpPaletteSearch" placeholder="Jump to any view, command, or 150 instruments…" autocomplete="off"><div class="dp-list" id="dpPaletteList"></div><div class="dp-kbd-foot"><span>↑↓ Navigate · ↵ Open · Esc Close</span><span id="dpPaletteCount"></span></div>`;
+    const inp = c.querySelector('#dpPaletteSearch'), list = c.querySelector('#dpPaletteList'), cntEl = c.querySelector('#dpPaletteCount');
     let focusIdx = 0;
     const syncFocus = () => {
       const items = [...list.querySelectorAll('.dp-item')];
@@ -739,10 +807,17 @@
     };
     const draw = () => {
       const q = inp.value.trim().toLowerCase();
+      const recTools = !q ? getRecentIds().slice(0, 4).map((id) => all.find((t) => t.id === id)).filter(Boolean) : [];
       const mAct = acts.filter((a) => !q || a.label.toLowerCase().includes(q));
-      const mTool = all.filter((t) => !q || `${t.name} ${t.desc} ${t.cat} ${t.tag}`.toLowerCase().includes(q)).slice(0, q ? 28 : 10);
+      const mTool = all.filter((t) => !q || `${t.name} ${t.desc} ${t.cat} ${t.tag}`.toLowerCase().includes(q)).slice(0, q ? 28 : 8);
+      const total = recTools.length + mAct.length + mTool.length;
+      if (cntEl) cntEl.textContent = `${total} match${total === 1 ? '' : 'es'}`;
       list.innerHTML = [
+        recTools.length ? `<div class="dp-section-lbl">Recent</div>` : '',
+        ...recTools.map((t) => `<button class="dp-item" type="button" data-dp-tool="${esc(t.id)}"><span>${esc(t.name)}</span><small>Recent</small></button>`),
+        mAct.length ? `<div class="dp-section-lbl">Commands</div>` : '',
         ...mAct.map((a, i) => `<button class="dp-item" type="button" data-dp-act="${i}"><span>${esc(a.label)}</span><small>${esc(a.meta)}</small></button>`),
+        mTool.length ? `<div class="dp-section-lbl">Instruments</div>` : '',
         ...mTool.map((t) => `<button class="dp-item" type="button" data-dp-tool="${esc(t.id)}"><span>${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`)
       ].join('') || '<span class="dp-empty">No matches found.</span>';
       focusIdx = 0; syncFocus();

@@ -27,9 +27,9 @@ try{
   r.setAttribute('data-radius',g('radius','crisp'));
 }catch(e){}
 </script>
-<link rel="stylesheet" href="./assets/css/tokens.css?v=15">
-<link rel="stylesheet" href="./assets/css/shell.css?v=15">
-<link rel="stylesheet" href="./assets/css/studio.css?v=15">
+<link rel="stylesheet" href="./assets/css/tokens.css?v=16">
+<link rel="stylesheet" href="./assets/css/shell.css?v=16">
+<link rel="stylesheet" href="./assets/css/studio.css?v=16">
 <title>NullKit — Developer Instrument OS</title>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"NullKit","url":"https://nullkit.web.app/","description":"150 browser-based developer utilities inside a tactile, offline-first workspace.","applicationCategory":"DeveloperApplication","operatingSystem":"Any modern web browser","author":{"@type":"Person","name":"Nova Slayer"}}</script>
 </head>
@@ -163,6 +163,32 @@ try{
             <textarea class="ss-input" id="ssInput" spellcheck="false" placeholder="Paste JSON, JWT token, URL, Unix timestamp, #HEX color, Base64, or any text here…"></textarea>
           </div>
           <div class="ss-results" id="ssResults" aria-live="polite"></div>
+        </div>
+
+        <!-- Curated Quick Workflows -->
+        <div class="home-block nk-rise nk-stagger-4">
+          <div class="block-head">
+            <h3>Workflows <span>1-tap kits</span></h3>
+            <button class="block-link" type="button" id="surpriseToolBtn">↻ Random Tool</button>
+          </div>
+          <div class="workflow-strip" id="homeWorkflows">
+            <button class="wf-card" type="button" data-wf="api">
+              <strong>API Debug</strong>
+              <span>JSON · JWT · Query · Headers</span>
+            </button>
+            <button class="wf-card" type="button" data-wf="sec">
+              <strong>Security Audit</strong>
+              <span>Hash · Password · JWT · CIDR</span>
+            </button>
+            <button class="wf-card" type="button" data-wf="css">
+              <strong>CSS Studio</strong>
+              <span>Color · Gradient · Clamp · Shadow</span>
+            </button>
+            <button class="wf-card" type="button" data-wf="text">
+              <strong>Text Cleanup</strong>
+              <span>Diff · Dedupe · Slug · Case</span>
+            </button>
+          </div>
         </div>
 
         <!-- Pinned / Quick Launch Shelf -->
@@ -443,6 +469,9 @@ try{
         <p class="modal-meta" id="modalMeta"></p>
       </div>
       <div class="modal-tools-bar">
+        <span class="modal-out-meta" id="modalOutMeta"></span>
+        <button class="m-act-btn hide-sm" type="button" id="modalDownloadBtn" title="Download output">↓</button>
+        <button class="m-act-btn hide-sm" type="button" id="modalShareBtn" title="Copy direct tool link">↗ Link</button>
         <button class="m-act-btn" type="button" id="modalFavBtn">☆ Save</button>
         <button class="m-act-btn hide-sm" type="button" id="modalSetBtn">+ Set</button>
         <button class="m-act-btn hide-sm" type="button" id="modalExpandBtn">⤢ Wide</button>
@@ -459,10 +488,11 @@ try{
   </section>
 </div>
 
+<button class="scroll-top-btn" id="scrollTopBtn" type="button" aria-label="Scroll to top" title="Back to top">↑</button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="./assets/js/tools-data.js?v=15"></script>
-<script src="./assets/js/tools-engine.js?v=15"></script>
-<script src="./assets/js/app.js?v=15"></script>
+<script src="./assets/js/tools-data.js?v=16"></script>
+<script src="./assets/js/tools-engine.js?v=16"></script>
+<script src="./assets/js/app.js?v=16"></script>
 </body>
 </html>
