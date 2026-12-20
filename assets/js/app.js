@@ -148,35 +148,14 @@
 
   const mbarGlider = $('#mbarGlider');
   const mbarTabs = ['home', 'tools', 'saved', 'sets', 'prefs'];
-  let prevMbarIdx = 0;
-  let mbarAnim = null;
   const syncMobileGlider = (instant = false) => {
     if (!mbarGlider) return;
     const idx = mbarTabs.indexOf(currentView);
     if (idx < 0) { mbarGlider.style.opacity = '0'; return; }
     mbarGlider.style.opacity = '1';
-    const targetX = idx * 100;
-    const fromX = prevMbarIdx * 100;
-    if (!instant && idx !== prevMbarIdx && !reducedMotion && typeof mbarGlider.animate === 'function') {
-      if (mbarAnim) { try { mbarAnim.cancel(); } catch (_) {} }
-      const midX = (fromX + targetX) / 2;
-      mbarGlider.style.transition = 'none';
-      mbarGlider.style.transform = `translate3d(${targetX}%,0,0)`;
-      mbarAnim = mbarGlider.animate(
-        [
-          { transform: `translate3d(${fromX}%,0,0) scaleX(1)` },
-          { transform: `translate3d(${midX}%,0,0) scaleX(1.16)`, offset: 0.45 },
-          { transform: `translate3d(${targetX}%,0,0) scaleX(1)` }
-        ],
-        { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'none' }
-      );
-      mbarAnim.onfinish = () => { mbarAnim = null; mbarGlider.style.transition = ''; };
-    } else {
-      if (instant) mbarGlider.style.transition = 'none';
-      mbarGlider.style.transform = `translate3d(${targetX}%,0,0)`;
-      if (instant) requestAnimationFrame(() => { mbarGlider.style.transition = ''; });
-    }
-    prevMbarIdx = idx;
+    if (instant) mbarGlider.style.transition = 'none';
+    mbarGlider.style.left = `calc(4px + (100% - 8px) * ${idx} / 5)`;
+    if (instant) requestAnimationFrame(() => { mbarGlider.style.transition = ''; });
   };
 
   // Dirty-flag view caches so tab switches never rebuild unchanged DOM!
