@@ -6,32 +6,32 @@
 :root{
   --font-sans:"Plus Jakarta Sans",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Monaco,Consolas,monospace;
-  --ease:cubic-bezier(.22,.68,.24,1);
-  --fluid:cubic-bezier(.32,.72,0,1);
-  --spring:cubic-bezier(.22,1.28,.36,1);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --fluid:cubic-bezier(.22,1,.36,1);
+  --spring:cubic-bezier(.22,1.22,.36,1);
 
-  /* Default density: comfortable */
-  --pad-card:18px;
-  --pad-page:26px;
-  --gap-grid:12px;
-  --row-h:52px;
+  /* Default density: sleek modern compact */
+  --pad-card:13px;
+  --pad-page:18px;
+  --gap-grid:9px;
+  --row-h:44px;
 
   /* Default radius: crisp */
-  --r-xs:6px;
-  --r-sm:9px;
-  --r-md:13px;
-  --r-lg:17px;
-  --r-xl:22px;
+  --r-xs:5px;
+  --r-sm:8px;
+  --r-md:11px;
+  --r-lg:14px;
+  --r-xl:18px;
 
   /* Shell dimensions */
-  --rail-w:76px;
-  --topbar-h:58px;
-  --dock-h:64px;
+  --rail-w:68px;
+  --topbar-h:50px;
+  --dock-h:54px;
 }
 
 /* Density presets */
-html[data-density="compact"]{--pad-card:13px;--pad-page:18px;--gap-grid:9px;--row-h:44px}
-html[data-density="roomy"]{--pad-card:22px;--pad-page:34px;--gap-grid:16px;--row-h:60px}
+html[data-density="compact"]{--pad-card:10px;--pad-page:14px;--gap-grid:7px;--row-h:40px}
+html[data-density="roomy"]{--pad-card:18px;--pad-page:26px;--gap-grid:13px;--row-h:52px}
 
 /* Corner presets */
 html[data-radius="sharp"]{--r-xs:2px;--r-sm:4px;--r-md:6px;--r-lg:8px;--r-xl:10px}
@@ -212,7 +212,7 @@ body{
 body.modal-open{overflow:hidden}
 a{color:inherit;text-decoration:none}
 button,input,textarea,select{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0;padding:0}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible,a:focus-visible{
   outline:2px solid var(--ink);
   outline-offset:2px;
